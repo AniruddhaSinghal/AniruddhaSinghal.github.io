@@ -1,0 +1,1429 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>3D Bin Packing — Interactive Explainer</title>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "gsap":  "https://cdn.jsdelivr.net/npm/gsap@3.12.5/index.js"
+} }
+</script>
+<style>
+:root{
+  --bg0:#070b13; --bg1:#121a2b; --ink:#f4f7fb; --mut:#a9b6cc; --acc:#ffb347; --acc2:#4fd1c5;
+  --card:rgba(12,17,28,.78); --line:rgba(160,190,230,.18);
+  font-family: "Inter","Segoe UI",system-ui,-apple-system,Roboto,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;color:var(--ink);
+  background:radial-gradient(1200px 800px at 50% 35%, #1b2740 0%, #0f1626 45%, var(--bg0) 100%);}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none}
+.card{background:var(--card);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+  border:1px solid var(--line);border-radius:14px;box-shadow:0 10px 40px rgba(0,0,0,.35)}
+#brand{position:fixed;left:20px;top:16px;padding:12px 16px;max-width:min(620px,calc(100vw - 40px))}
+#brand h1{margin:0;font-size:15px;letter-spacing:.02em;font-weight:700}
+#brand h1 span{color:var(--acc)}
+#ctx{display:flex;flex-wrap:wrap;gap:10px 14px;margin-top:10px;align-items:center}
+#ctx:empty{display:none}
+.grp{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.grp>label{font-size:12px;color:var(--mut);text-transform:uppercase;letter-spacing:.08em;margin-right:2px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:9px;overflow:hidden}
+.seg button{border:0;border-right:1px solid var(--line);border-radius:0}
+.seg button:last-child{border-right:0}
+button,select{font:inherit;font-size:13px;color:var(--ink);background:rgba(255,255,255,.06);
+  border:1px solid var(--line);border-radius:9px;padding:7px 11px;cursor:pointer}
+button:hover{background:rgba(255,255,255,.12)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+button.on{background:var(--acc);color:#1a1205;font-weight:700}
+button.primary{background:linear-gradient(180deg,#ffc266,#ff9f2e);color:#1a1205;font-weight:800;border-color:transparent}
+select option{background:#121a2b}
+input[type=range]{accent-color:var(--acc);width:150px}
+.kval{font-variant-numeric:tabular-nums;font-weight:800;color:var(--acc);min-width:26px;display:inline-block;text-align:right;font-size:15px}
+#metrics{position:fixed;right:20px;bottom:86px;padding:12px 16px;min-width:270px;max-width:min(360px,calc(100vw - 40px))}
+#metrics h3{margin:0 0 8px;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--mut);font-weight:700}
+.mrow{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:6px 0;border-top:1px solid var(--line)}
+.mrow:first-of-type{border-top:0}
+.mname{font-weight:700;font-size:14px;display:flex;align-items:center;gap:8px}
+.mdot{width:10px;height:10px;border-radius:3px;display:inline-block}
+.mval{font-weight:800;font-size:20px;font-variant-numeric:tabular-nums}
+.mbar{grid-column:1/3;height:6px;background:rgba(255,255,255,.08);border-radius:4px;overflow:hidden}
+.mbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--acc2),var(--acc));transition:width .25s}
+.msub{grid-column:1/3;font-size:12.5px;color:var(--mut)}
+.msub b{color:var(--ink)}
+.msub .bad{color:#ff6b6b;font-weight:700}
+#caption{position:fixed;left:20px;bottom:86px;padding:14px 20px 15px 18px;max-width:min(620px,calc(100vw - 420px));
+  border-left:4px solid var(--acc);transition:opacity .35s, transform .35s}
+#caption.hide{opacity:0;transform:translateY(8px)}
+#caption .kick{font-size:12.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--acc);font-weight:800}
+#caption .ttl{font-size:clamp(20px,2.1vw,30px);font-weight:800;line-height:1.15;margin:4px 0 6px;letter-spacing:-.01em}
+#caption .bod{font-size:clamp(14.5px,1.2vw,17px);line-height:1.45;color:#dbe4f2}
+#caption .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+#caption .chips span{font-size:13.5px;font-weight:700;padding:6px 10px;border-radius:999px;background:rgba(255,179,71,.14);border:1px solid rgba(255,179,71,.45)}
+#hero{position:fixed;left:50%;top:20%;transform:translate(-50%,-50%);text-align:center;pointer-events:none;
+  transition:opacity .6s;width:min(900px,92vw)}
+#hero.hide{opacity:0}
+#hero .t1{font-size:clamp(30px,4.4vw,60px);font-weight:900;letter-spacing:-.02em;line-height:1.05;text-shadow:0 6px 40px rgba(0,0,0,.6)}
+#hero .t1 em{font-style:normal;color:var(--acc)}
+#hero .t2{margin-top:14px;font-size:clamp(16px,1.6vw,21px);color:#d6e0ef;text-shadow:0 2px 20px rgba(0,0,0,.8)}
+#bar{position:fixed;left:20px;right:20px;bottom:16px;display:flex;gap:10px;align-items:center;padding:9px 10px;flex-wrap:wrap}
+#chaps{display:flex;gap:6px;flex-wrap:wrap;flex:1;min-width:0}
+#chaps button{padding:7px 10px;font-size:12.5px;white-space:nowrap}
+#chaps button .n{opacity:.6;margin-right:5px;font-variant-numeric:tabular-nums}
+#tools{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+#prog{position:fixed;left:0;right:0;bottom:0;height:3px;background:transparent;z-index:5}
+#prog i{display:block;height:100%;width:0;background:var(--acc);transition:width .4s}
+#loading{position:fixed;inset:0;display:grid;place-items:center;font-size:18px;color:var(--mut);background:var(--bg0);z-index:20}
+#err{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);padding:20px;max-width:560px;display:none;z-index:30}
+@media (max-width:900px){
+  #metrics{bottom:150px;right:10px;min-width:220px;padding:10px 12px}
+  #caption{bottom:150px;left:10px;max-width:calc(100vw - 260px)}
+  #brand{left:10px;top:10px}
+  #bar{left:10px;right:10px}
+}
+@media (max-width:640px){
+  #metrics{display:none}
+  #caption{max-width:calc(100vw - 20px)}
+}
+@media (prefers-reduced-motion: reduce){ #caption,#hero{transition:none} }
+</style>
+</head>
+<body>
+<canvas id="c" tabindex="0" aria-label="3D bin packing visualisation. Drag to orbit, scroll to zoom."></canvas>
+<div id="loading">Loading 3D engine…</div>
+<div id="brand" class="card">
+  <h1>3D Bin Packing <span>— interactive explainer</span></h1>
+  <div id="ctx"></div>
+</div>
+<div id="metrics" class="card" aria-live="polite"><h3>Live metrics</h3><div id="mrows"></div></div>
+<div id="hero" class="hide"><div class="t1"></div><div class="t2"></div></div>
+<div id="caption" class="card hide" aria-live="polite"><div class="kick"></div><div class="ttl"></div><div class="bod"></div><div class="chips"></div></div>
+<div id="bar" class="card">
+  <div id="chaps" role="tablist"></div>
+  <div id="tools">
+    <button id="bFilm" class="primary" type="button" title="Play all chapters as a film (Space)">▶ Play film</button>
+    <button id="bReplay" type="button" title="Replay this chapter (R)">⟲ Replay</button>
+    <button id="bSkip" type="button" title="Jump to the end of the current animation (S)">⏭ Skip</button>
+    <select id="selSpeed" title="Animation speed" aria-label="Animation speed">
+      <option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option>
+    </select>
+    <select id="selQ" title="Render quality" aria-label="Render quality">
+      <option value="std">Standard</option><option value="ultra" selected>Ultra</option>
+    </select>
+  </div>
+</div>
+<div id="prog"><i></i></div>
+<div id="err" class="card"></div>
+<script>setTimeout(function(){var l=document.getElementById('loading');if(l)l.textContent='Could not load Three.js / GSAP from the CDN (jsdelivr). Please check your internet connection and reload.';},15000);</script>
+<script type="module">
+import * as THREE from 'three';
+
+/* ================================================================
+   0. Animation engine: GSAP (preferred) with a tiny compatible fallback
+   ================================================================ */
+let gsap = null;
+try { gsap = (await import('gsap')).gsap; } catch (e) { console.warn('GSAP unavailable, using fallback tweener', e); }
+
+const S = { chapter: 0, k: 5, strategy: 'floor', shape: 'box', stratView: 'all', seed: 12, speed: 1, film: false, quality: new URLSearchParams(location.search).get('quality') === 'std' ? 'std' : 'ultra' };
+let SKIP = false;
+const RESERVED = new Set(['duration', 'delay', 'ease', 'onUpdate', 'onComplete']);
+
+function parseEase(name) {
+  if (!name || name === 'none' || name === 'linear') return t => t;
+  const m = /^(\w+)\.(inOut|in|out)(?:\(([^)]*)\))?$/.exec(name) || /^(\w+)$/.exec(name);
+  const fam = m ? m[1] : 'power1'; const typ = (m && m[2]) || 'out';
+  const args = m && m[3] ? m[3].split(',').map(Number) : [];
+  let fin;
+  if (/^power(\d)$/.test(fam)) { const p = +fam[5] + 1; fin = t => Math.pow(t, p); }
+  else if (fam === 'sine') fin = t => 1 - Math.cos(t * Math.PI / 2);
+  else if (fam === 'expo') fin = t => t === 0 ? 0 : Math.pow(2, 10 * (t - 1));
+  else if (fam === 'back') { const s = args[0] ?? 1.7; fin = t => t * t * ((s + 1) * t - s); }
+  else if (fam === 'elastic') {
+    const a = Math.max(1, args[0] ?? 1), p = args[1] ?? 0.3;
+    const out = t => t === 0 || t === 1 ? t : a * Math.pow(2, -10 * t) * Math.sin((t - p / (2 * Math.PI) * Math.asin(1 / a)) * 2 * Math.PI / p) + 1;
+    fin = t => 1 - out(1 - t);
+  } else fin = t => t * t;
+  if (typ === 'in') return fin;
+  if (typ === 'out') return t => 1 - fin(1 - t);
+  return t => t < .5 ? fin(t * 2) / 2 : 1 - fin((1 - t) * 2) / 2;
+}
+const mini = {
+  list: [],
+  to(target, v) {
+    const rec = { target, v, keys: Object.keys(v).filter(k => !RESERVED.has(k)), from: null, t0: performance.now() + v.delay * 1000, dur: Math.max(1, v.duration * 1000), ease: parseEase(v.ease), dead: false };
+    this.list.push(rec); return () => { rec.dead = true; };
+  },
+  update(now) {
+    const L = this.list; this.list = [];
+    const keep = [];
+    for (const r of L) {
+      if (r.dead) continue;
+      if (now < r.t0) { keep.push(r); continue; }
+      if (!r.from) { r.from = {}; for (const k of r.keys) r.from[k] = r.target[k]; }
+      const p = Math.min(1, (now - r.t0) / r.dur), e = r.ease(p);
+      for (const k of r.keys) r.target[k] = r.from[k] + (r.v[k] - r.from[k]) * e;
+      r.v.onUpdate && r.v.onUpdate();
+      if (p >= 1) { r.dead = true; r.v.onComplete && r.v.onComplete(); } else keep.push(r);
+    }
+    this.list = keep.concat(this.list);
+  }
+};
+const ACTIVE = new Set();
+function tw(target, vars, tempo = 1) {
+  return new Promise(resolve => {
+    const v = Object.assign({}, vars);
+    const f = S.speed * tempo;
+    let dur = (v.duration ?? 0.5) / f, del = (v.delay ?? 0) / f;
+    if (SKIP) { dur = 0; del = 0; }
+    const oc = v.onComplete, ou = v.onUpdate;
+    if (dur <= 0.0001 && del <= 0) {
+      for (const key in v) if (!RESERVED.has(key)) target[key] = v[key];
+      ou && ou(); oc && oc(); resolve(); return;
+    }
+    const rec = { target, kill: null, finish: null, resolve };
+    v.duration = dur; v.delay = del;
+    v.onComplete = () => { ACTIVE.delete(rec); oc && oc(); resolve(); };
+    if (gsap) { const t = gsap.to(target, v); rec.kill = () => t.kill(); rec.finish = () => t.progress(1); }
+    else {
+      rec.kill = mini.to(target, v);
+      rec.finish = () => { rec.kill(); for (const key in v) if (!RESERVED.has(key)) target[key] = v[key]; ou && ou(); v.onComplete(); };
+    }
+    ACTIVE.add(rec);
+  });
+}
+function finishAll() { for (let i = 0; i < 20 && ACTIVE.size; i++) for (const r of [...ACTIVE]) { try { r.finish(); } catch (e) { } ACTIVE.delete(r); r.resolve(); } }
+function killAll() { for (const r of ACTIVE) { r.kill(); r.resolve(); } ACTIVE.clear(); }
+function killOf(...targets) { for (const r of [...ACTIVE]) if (targets.includes(r.target)) { r.kill(); ACTIVE.delete(r); r.resolve(); } }
+const sleep = (sec, tempo = 1) => tw({ v: 0 }, { v: 1, duration: sec, ease: 'none' }, tempo);
+
+let TOKEN = 0;
+const CANCEL = Symbol('cancel');
+function newToken() { TOKEN++; killAll(); SKIP = false; return TOKEN; }
+async function A(tok, p) { await p; if (tok !== TOKEN) throw CANCEL; }
+function alive(tok) { if (tok !== TOKEN) throw CANCEL; }
+
+/* ================================================================
+   1. Renderer, scene, lights, environment
+   ================================================================ */
+const canvas = document.getElementById('c');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
+renderer.setClearColor(0x000000, 0);
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(35, 1, 0.1, 1000);
+
+(function buildEnv() {
+  const pm = new THREE.PMREMGenerator(renderer);
+  const env = new THREE.Scene();
+  const room = new THREE.Mesh(new THREE.BoxGeometry(20, 12, 20), new THREE.MeshStandardMaterial({ color: 0x3a4152, side: THREE.BackSide, roughness: 1 }));
+  room.position.y = 4; env.add(room);
+  const panel = (w, h, p, r, k) => {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color().setRGB(k, k, k * 1.02) }));
+    m.position.set(...p); m.rotation.set(...r); env.add(m);
+  };
+  panel(8, 3, [0, 9.9, 0], [Math.PI / 2, 0, 0], 7);
+  panel(4, 6, [-9.9, 4, 2], [0, Math.PI / 2, 0], 3);
+  panel(4, 6, [9.9, 4, -3], [0, -Math.PI / 2, 0], 2.2);
+  panel(10, 2, [0, 5, -9.9], [0, 0, 0], 1.6);
+  env.add(new THREE.HemisphereLight(0xffffff, 0x222222, 1));
+  scene.environment = pm.fromScene(env, 0.04).texture;
+  pm.dispose();
+})();
+if ('environmentIntensity' in scene) scene.environmentIntensity = 0.55;
+
+scene.add(new THREE.HemisphereLight(0xdfe8ff, 0x30384a, 0.55));
+const key = new THREE.DirectionalLight(0xfff1df, 2.4);
+key.castShadow = true;
+key.shadow.bias = -0.0004; key.shadow.normalBias = 0.02;
+scene.add(key, key.target);
+const rim = new THREE.DirectionalLight(0x8fb4ff, 0.7); rim.position.set(20, 18, -30); scene.add(rim);
+
+(function buildStage() {
+  const c = document.createElement('canvas'); c.width = c.height = 256;
+  const g = c.getContext('2d'); const gr = g.createRadialGradient(128, 128, 10, 128, 128, 128);
+  gr.addColorStop(0, '#fff'); gr.addColorStop(0.55, '#bbb'); gr.addColorStop(1, '#000');
+  g.fillStyle = gr; g.fillRect(0, 0, 256, 256);
+  const alpha = new THREE.CanvasTexture(c);
+  const m = new THREE.Mesh(new THREE.CircleGeometry(90, 96), new THREE.ShadowMaterial({ color: 0x000000, opacity: 0.5, transparent: true, depthWrite: false }));
+  m.rotation.x = -Math.PI / 2; m.position.y = -0.005; m.receiveShadow = true; m.renderOrder = -1;
+  scene.add(m);
+})();
+
+const TEST = new URLSearchParams(location.search).has('test');
+function applyQuality() {
+  const ultra = S.quality === 'ultra';
+  renderer.setPixelRatio(TEST ? 0.6 : Math.min(window.devicePixelRatio || 1, ultra ? 2.5 : 1.25));
+  if (TEST) renderer.shadowMap.enabled = false;
+  const sz = ultra ? 4096 : 2048;
+  if (key.shadow.mapSize.x !== sz) { key.shadow.mapSize.set(sz, sz); if (key.shadow.map) { key.shadow.map.dispose(); key.shadow.map = null; } }
+  resize();
+}
+function fitShadow(cx, cz, ext) {
+  key.position.set(cx - 0.55 * ext - 10, 1.1 * ext + 22, cz + 0.8 * ext + 14);
+  key.target.position.set(cx, 0, cz);
+  const c = key.shadow.camera; const e = ext * 0.8 + 6;
+  c.left = -e; c.right = e; c.top = e; c.bottom = -e; c.near = 1; c.far = 3 * ext + 90; c.updateProjectionMatrix();
+}
+
+/* ================================================================
+   2. Camera rig (orbit + dolly-zoom capable) and input
+   ================================================================ */
+const rig = { tx: 0, ty: 3, tz: 0, theta: 0.5, phi: 1.05, fov: 32, frame: 20, zoom: 1, auto: 0 };
+function applyRig(dt) {
+  if (rig.auto) rig.theta += rig.auto * dt;
+  const fovR = THREE.MathUtils.degToRad(rig.fov);
+  const dist = rig.frame / (2 * Math.tan(fovR / 2)) * rig.zoom;
+  const sp = Math.sin(rig.phi);
+  camera.fov = rig.fov;
+  camera.position.set(rig.tx + dist * sp * Math.sin(rig.theta), rig.ty + dist * Math.cos(rig.phi), rig.tz + dist * sp * Math.cos(rig.theta));
+  camera.near = Math.max(0.05, dist * 0.04); camera.far = dist * 4 + 300;
+  camera.lookAt(rig.tx, rig.ty, rig.tz);
+  camera.updateProjectionMatrix();
+}
+let lastView = null;
+const _tc = new THREE.PerspectiveCamera(30, 1, 0.1, 2000), _v = new THREE.Vector3();
+function placeCam(cam, p) {
+  const fovR = THREE.MathUtils.degToRad(p.fov), dist = p.frame / (2 * Math.tan(fovR / 2)), sp = Math.sin(p.phi);
+  cam.fov = p.fov; cam.aspect = camera.aspect; cam.near = 0.05; cam.far = dist * 4 + 300;
+  cam.position.set(p.tx + dist * sp * Math.sin(p.theta), p.ty + dist * Math.cos(p.phi), p.tz + dist * sp * Math.cos(p.theta));
+  cam.lookAt(p.tx, p.ty, p.tz); cam.updateProjectionMatrix(); cam.updateMatrixWorld();
+}
+function viewParams(b, mode) {
+  // safe area: keep content clear of the title card (top) and caption + toolbar (bottom)
+  const Hh = window.innerHeight || 1;
+  const brand = document.getElementById('brand').getBoundingClientRect();
+  const barT = document.getElementById('bar').getBoundingClientRect().top;
+  const capH = window.innerWidth < 900 ? 200 : 120;
+  const top = Math.max(mode.topMin || 0, Math.min(0.3, (brand.bottom + 8) / Hh)), bot = Math.min(0.5, (Hh - barT + capH) / Hh);
+  const avail = Math.max(0.3, 1 - top - bot), cTarget = bot - top;
+  const is2d = mode === '2d';
+  const p = { tx: (b.x0 + b.x1) / 2, ty: (b.y0 + b.y1) / 2, tz: (b.z0 + b.z1) / 2, theta: is2d ? 0 : (mode.theta ?? 0.55), phi: is2d ? Math.PI / 2 : (mode.phi ?? 1.08), fov: is2d ? 6 : (mode.fov ?? 32), frame: Math.max(b.x1 - b.x0, b.y1 - b.y0, b.z1 - b.z0) * 1.5 };
+  const pad = is2d ? 0.97 : (mode.pad ?? 1) * 0.97;
+  const xs = [b.x0, b.x1], ys = [b.y0, b.y1], zs = [b.z0, b.z1];
+  for (let it = 0; it < 6; it++) {
+    placeCam(_tc, p);
+    let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+    for (const x of xs) for (const y of ys) for (const z of zs) { _v.set(x, y, z).project(_tc); x0 = Math.min(x0, _v.x); x1 = Math.max(x1, _v.x); y0 = Math.min(y0, _v.y); y1 = Math.max(y1, _v.y); }
+    const sc = Math.max((y1 - y0) / 2 / (avail * pad), (x1 - x0) / 2 / 0.94 / pad);
+    const cy = (y0 + y1) / 2 - cTarget, cx = (x0 + x1) / 2;
+    p.ty += cy * p.frame / 2;
+    const rx = Math.cos(p.theta), rz = -Math.sin(p.theta), wx = cx * p.frame * camera.aspect / 2;
+    p.tx += rx * wx; p.tz += rz * wx;
+    p.frame *= sc;
+  }
+  return p;
+}
+function setView(b, mode, dur = 1.6, ease = 'power2.inOut') {
+  lastView = { b, mode };
+  const p = viewParams(b, mode);
+  fitShadow((b.x0 + b.x1) / 2, (b.z0 + b.z1) / 2, Math.max(b.x1 - b.x0, b.z1 - b.z0, b.y1 - b.y0));
+  rig.auto = 0;
+  // shortest path in theta
+  while (p.theta - rig.theta > Math.PI) p.theta -= 2 * Math.PI;
+  while (rig.theta - p.theta > Math.PI) p.theta += 2 * Math.PI;
+  killOf(rig);
+  const zoomBack = tw(rig, { zoom: 1, duration: dur * 0.8, ease });
+  if (mode === '2d' || rig.fov < 12) {
+    // dolly-zoom: interpolate fov in log space so the framed content stays steady
+    const f0 = Math.log(rig.fov), f1 = Math.log(p.fov), st = { t: 0 };
+    const a = { tx: rig.tx, ty: rig.ty, tz: rig.tz, theta: rig.theta, phi: rig.phi, frame: rig.frame };
+    return Promise.all([zoomBack, tw(st, {
+      t: 1, duration: dur, ease, onUpdate: () => {
+        const t = st.t;
+        rig.fov = Math.exp(f0 + (f1 - f0) * t);
+        for (const k in a) rig[k] = a[k] + (p[k] - a[k]) * t;
+      }
+    })]);
+  }
+  return Promise.all([zoomBack, tw(rig, { ...p, duration: dur, ease })]);
+}
+(function input() {
+  const pts = new Map(); let pinch0 = 0, zoom0 = 1;
+  canvas.addEventListener('pointerdown', e => { canvas.setPointerCapture(e.pointerId); pts.set(e.pointerId, { x: e.clientX, y: e.clientY, b: e.button }); rig.auto = 0; killOf(rig);
+    if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch0 = Math.hypot(a.x - b.x, a.y - b.y); zoom0 = rig.zoom; } });
+  canvas.addEventListener('pointermove', e => {
+    const p = pts.get(e.pointerId); if (!p) return;
+    const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY;
+    if (pts.size === 2) { const [a, b] = [...pts.values()]; const d = Math.hypot(a.x - b.x, a.y - b.y); if (pinch0 > 0) rig.zoom = THREE.MathUtils.clamp(zoom0 * pinch0 / d, 0.25, 4); return; }
+    if (p.b === 2 || e.shiftKey) {
+      const s = rig.frame * rig.zoom / canvas.clientHeight;
+      const right = new THREE.Vector3(Math.cos(rig.theta), 0, -Math.sin(rig.theta));
+      rig.tx -= right.x * dx * s; rig.tz -= right.z * dx * s; rig.ty += dy * s;
+    } else {
+      rig.theta -= dx * 0.006;
+      rig.phi = THREE.MathUtils.clamp(rig.phi - dy * 0.006, 0.12, Math.PI / 2 + 0.05);
+      if (rig.fov < 12 && Math.abs(dx) + Math.abs(dy) > 2) { // leaving a flat 2D view: open up the lens
+        rig.fov = Math.min(32, rig.fov + 1.2);
+      }
+    }
+  });
+  const up = e => { pts.delete(e.pointerId); pinch0 = 0; };
+  canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
+  canvas.addEventListener('contextmenu', e => e.preventDefault());
+  canvas.addEventListener('wheel', e => { e.preventDefault(); killOf(rig); rig.zoom = THREE.MathUtils.clamp(rig.zoom * Math.pow(1.0015, e.deltaY), 0.25, 4); }, { passive: false });
+  canvas.addEventListener('dblclick', () => { if (lastView) setView(lastView.b, lastView.mode, 0.9); });
+})();
+function resize() {
+  const w = window.innerWidth, h = window.innerHeight;
+  renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
+  if (lastView) { const p = viewParams(lastView.b, lastView.mode); rig.frame = p.frame; }
+}
+window.addEventListener('resize', resize);
+
+/* ================================================================
+   3. Procedural textures, geometry and materials
+   ================================================================ */
+function rngOf(seed) { let a = seed >>> 0; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const cardTex = (() => {
+  const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d');
+  g.fillStyle = '#e9e6e1'; g.fillRect(0, 0, 256, 256);
+  const r = rngOf(3);
+  for (let i = 0; i < 2600; i++) { const v = 200 + r() * 55 | 0; g.fillStyle = `rgba(${v},${v - 4},${v - 10},.25)`; g.fillRect(r() * 256, r() * 256, 1 + r() * 6, 1); }
+  g.fillStyle = 'rgba(255,255,255,.85)'; g.fillRect(108, 0, 40, 256);               // packing tape
+  g.fillStyle = 'rgba(0,0,0,.07)'; g.fillRect(106, 0, 2, 256); g.fillRect(148, 0, 2, 256);
+  const e = g.createLinearGradient(0, 0, 256, 0); e.addColorStop(0, 'rgba(0,0,0,.12)'); e.addColorStop(.06, 'rgba(0,0,0,0)'); e.addColorStop(.94, 'rgba(0,0,0,0)'); e.addColorStop(1, 'rgba(0,0,0,.12)');
+  g.fillStyle = e; g.fillRect(0, 0, 256, 256);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
+})();
+const fabricTex = (() => {
+  const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d');
+  g.fillStyle = '#eeeeee'; g.fillRect(0, 0, 128, 128);
+  for (let i = 0; i < 128; i += 4) { g.fillStyle = 'rgba(0,0,0,.05)'; g.fillRect(i, 0, 2, 128); g.fillRect(0, i, 128, 2); }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(3, 3); return t;
+})();
+
+const geoCache = new Map();
+/** Rounded box with analytic normals; m = segments per rounded edge. */
+function roundedBoxGeo(w, h, d, r, m = 3) {
+  const keyS = [w, h, d, r, m].map(v => +v.toFixed(3)).join('|');
+  if (geoCache.has(keyS)) return geoCache.get(keyS);
+  const hw = [w / 2, h / 2, d / 2];
+  r = Math.max(0.005, Math.min(r, hw[0] - 0.002, hw[1] - 0.002, hw[2] - 0.002));
+  const n = 2 * m + 1;
+  const g = new THREE.BoxGeometry(1, 1, 1, n, n, n);
+  const P = g.attributes.position, N = g.attributes.normal;
+  const q = [0, 0, 0], c = [0, 0, 0];
+  for (let i = 0; i < P.count; i++) {
+    const a = [P.getX(i), P.getY(i), P.getZ(i)];
+    for (let ax = 0; ax < 3; ax++) {
+      const idx = Math.round((a[ax] + 0.5) * n), H = hw[ax];
+      if (idx <= m) q[ax] = -H + r * (idx / m);
+      else if (idx >= n - m) q[ax] = H - r * ((n - idx) / m);
+      else q[ax] = -(H - r) + 2 * (H - r) * ((idx - m) / (n - 2 * m));
+      c[ax] = Math.max(-(H - r), Math.min(H - r, q[ax]));
+    }
+    const dx = q[0] - c[0], dy = q[1] - c[1], dz = q[2] - c[2], L = Math.hypot(dx, dy, dz);
+    if (L > 1e-6) { P.setXYZ(i, c[0] + dx / L * r, c[1] + dy / L * r, c[2] + dz / L * r); N.setXYZ(i, dx / L, dy / L, dz / L); }
+    else P.setXYZ(i, q[0], q[1], q[2]);
+  }
+  g.computeBoundingSphere(); g.computeBoundingBox();
+  geoCache.set(keyS, g); return g;
+}
+const unitEdges = new THREE.EdgesGeometry(new THREE.BoxGeometry(1, 1, 1));
+const unitBox = new THREE.BoxGeometry(1, 1, 1);
+
+function textCanvas(lines, opt = {}) {
+  const W = opt.w || 1024, H = opt.h || 256;
+  const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
+  drawText(g, lines, opt); return c;
+}
+function drawText(g, lines, opt = {}) {
+  const W = g.canvas.width, H = g.canvas.height;
+  g.clearRect(0, 0, W, H);
+  if (opt.bg) {
+    g.fillStyle = opt.bg; const r = 36; g.beginPath(); g.roundRect ? g.roundRect(6, 6, W - 12, H - 12, r) : g.rect(6, 6, W - 12, H - 12); g.fill();
+    if (opt.border) { g.strokeStyle = opt.border; g.lineWidth = 6; g.stroke(); }
+  }
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  const n = lines.length;
+  lines.forEach((L, i) => {
+    let fs = L.size || 96;
+    g.font = `${L.weight || 800} ${fs}px Inter, Segoe UI, system-ui, sans-serif`;
+    const mw = g.measureText(L.text).width, lim = W * 0.94;
+    if (mw > lim) { fs = Math.floor(fs * lim / mw); g.font = `${L.weight || 800} ${fs}px Inter, Segoe UI, system-ui, sans-serif`; }
+    g.fillStyle = L.color || '#fff';
+    g.fillText(L.text, W / 2, H * (i + 0.5) / n + (L.dy || 0));
+  });
+}
+function makeSprite(lines, worldW, opt = {}) {
+  const c = textCanvas(lines, opt);
+  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, toneMapped: false }));
+  sp.scale.set(worldW, worldW * c.height / c.width, 1);
+  sp.userData.set = (ln, o2 = opt) => { drawText(c.getContext('2d'), ln, o2); tex.needsUpdate = true; };
+  sp.renderOrder = 10;
+  return sp;
+}
+
+/* ================================================================
+   4. Containers (voxel masks + true geometry)
+   ================================================================ */
+const SHAPES = {
+  flat: { name: '2D well', W: 10, H: 8, D: 1 },
+  box: { name: 'Rectangular box', W: 10, H: 8, D: 6 },
+  L: { name: 'L-shaped bay', W: 10, H: 7, D: 7 },
+  uld: { name: 'Air-cargo ULD (LD3-style)', W: 10, H: 7, D: 6 },
+  van: { name: 'Van with wheel arches', W: 10, H: 6, D: 6 },
+  drum: { name: 'Round drum', W: 9, H: 7, D: 9 },
+};
+function makeShape(kind) {
+  const b = SHAPES[kind]; const { W, H, D } = b;
+  const sh = { kind, name: b.name, W, H, D, obstacles: [] };
+  let cellIn = () => true;
+  if (kind === 'L') { cellIn = (x, y, z) => !(x >= 6 && z >= 4); sh.volume = W * H * D - 4 * 3 * H; }
+  else if (kind === 'uld') { cellIn = (x, y, z) => x + 1 <= (W - 3) + y; sh.volume = (W * H - 4.5) * D; }
+  else if (kind === 'van') { sh.obstacles = [{ x0: 3, x1: 6, z0: 0, z1: 1, h: 2 }, { x0: 3, x1: 6, z0: D - 1, z1: D, h: 2 }]; sh.volume = W * H * D - 2 * 3 * 1 * 2; }
+  else if (kind === 'drum') {
+    const R = 4.5, cx = 4.5, cz = 4.5; sh.R = R; sh.cx = cx; sh.cz = cz;
+    cellIn = (x, y, z) => [[x, z], [x + 1, z], [x, z + 1], [x + 1, z + 1]].every(([a, c]) => Math.hypot(a - cx, c - cz) <= R + 1e-6);
+    sh.volume = Math.PI * R * R * H;
+  } else sh.volume = W * H * D;
+  const mask = new Uint8Array(W * H * D);
+  for (let x = 0; x < W; x++) for (let y = 0; y < H; y++) for (let z = 0; z < D; z++) mask[(x * H + y) * D + z] = cellIn(x, y, z) ? 1 : 0;
+  sh.cell = (x, y, z) => x >= 0 && y >= 0 && z >= 0 && x < W && y < H && z < D && mask[(x * H + y) * D + z] === 1;
+  sh.fits = (x, y, z, w, h, d) => {
+    const y0 = Math.floor(y + 1e-6), y1 = Math.ceil(y + h - 1e-6);
+    for (let i = x; i < x + w; i++) for (let j = y0; j < y1; j++) for (let k = z; k < z + d; k++) if (!sh.cell(i, j, k)) return false;
+    return true;
+  };
+  return sh;
+}
+
+/* ================================================================
+   5. Box streams (high variability, seeded and reproducible)
+   ================================================================ */
+const PALETTE = ['#E07A5F', '#3D85C6', '#F2CC8F', '#81B29A', '#9B72CF', '#F4A261', '#2A9D8F', '#E76F51', '#6C8EBF', '#D4A373', '#E9C46A', '#5FA8D3'];
+function pick(r, arr) { return arr[Math.floor(r() * arr.length)]; }
+function makeStream(seed, n, kind) {
+  const r = rngOf(seed * 101 + kind.length * 7 + 1); const out = [];
+  for (let i = 0; i < n; i++) {
+    let w, h, d;
+    if (kind === '2d') { w = pick(r, [1, 2, 2, 3, 3, 4, 4]); h = pick(r, [1, 2, 2, 3]); d = 1; }
+    else { w = pick(r, [1, 2, 2, 3, 3, 4]); h = pick(r, [1, 1, 2, 2, 3]); d = pick(r, [1, 2, 2, 3, 3, 4]); }
+    const b = { id: i, w, h, d, color: pick(r, PALETTE), soft: false, fragile: false, weight: 1 };
+    const vol = w * h * d;
+    if (kind === 'deform') {
+      b.soft = r() < 0.5;
+      if (b.soft) { b.h = pick(r, [1, 2, 2]); b.color = pick(r, ['#F6BD60', '#F7EDE2', '#F5CAC3', '#84A59D', '#B8C0FF', '#CDB4DB']); }
+      b.weight = b.soft ? 0.3 * vol + r() * 1.5 : 0.6 * vol + r() * 4;
+    } else if (kind === 'cons') {
+      b.fragile = r() < 0.18;
+      const dens = b.fragile ? 0.15 + r() * 0.25 : Math.exp(Math.log(0.15) + r() * Math.log(3 / 0.15));
+      b.weight = Math.max(1, Math.min(40, Math.round(vol * dens * 2)));
+    } else b.weight = Math.round(vol * (0.5 + r()));
+    out.push(b);
+  }
+  return out;
+}
+function orients(b, mode) {
+  const o = [[b.w, b.h, b.d, 0]];
+  if (mode === 'none') return o;
+  if (mode === 'xy') { if (b.w !== b.h) o.push([b.h, b.w, b.d, 1]); }
+  else if (b.w !== b.d) o.push([b.d, b.h, b.w, 1]);
+  return o;
+}
+
+/* ================================================================
+   6. Online packer: lookahead window + strategy-driven heuristic
+   ================================================================ */
+function chooseMove(c) {
+  const { shape, Hm, topId, win, strategy, orient, rng, tol = 1e-6, constraint, byId, minSupport = 0.6 } = c;
+  const { W, H, D } = shape; let best = null;
+  const ncx = Math.ceil(W / 3);
+  for (let wi = 0; wi < win.length; wi++) {
+    const b = win[wi];
+    for (const [w, h, d, rot] of orients(b, orient)) {
+      if (w > W || d > D || h > H) continue;
+      for (let x = 0; x <= W - w; x++) for (let z = 0; z <= D - d; z++) {
+        let y = 0;
+        for (let i = x; i < x + w; i++) for (let k = z; k < z + d; k++) { const v = Hm[i * D + k]; if (v > y) y = v; }
+        if (y + h > H + 1e-6) continue;
+        if (!shape.fits(x, y, z, w, h, d)) continue;
+        let sup = 0, waste = 0, bad = false;
+        for (let i = x; i < x + w; i++) for (let k = z; k < z + d; k++) {
+          const gap = y - Hm[i * D + k]; waste += gap;
+          if (gap < tol + 1e-6) {
+            sup++;
+            if (constraint && topId) { const id = topId[i * D + k]; if (id >= 0) { const s = byId[id]; if (s.fragile || b.weight > s.weight * 3 + 3) bad = true; } }
+          }
+        }
+        if (bad) continue;
+        const frac = sup / (w * d);
+        if (y > tol + 1e-6 && frac < minSupport) continue;
+        let cost;
+        if (strategy === 'random') cost = rng();
+        else {
+          // perimeter contact (walls, obstacles, taller neighbours) rewards compact placements
+          let per = 0, con = 0; const yc = Math.floor(y + 1e-6);
+          const side = (i, k) => { per++; if (i < 0 || k < 0 || i >= W || k >= D || !shape.cell(i, yc, k) || Hm[i * D + k] > y + tol + 1e-6) con++; };
+          for (let k = z; k < z + d; k++) { side(x - 1, k); side(x + w, k); }
+          if (D > 1) for (let i = x; i < x + w; i++) { side(i, z - 1); side(i, z + d); }
+          const cf = con / per, vol = w * h * d;
+          let prim;
+          if (strategy === 'wall') prim = 40 * z + 1.5 * y + 0.4 * x;
+          else if (strategy === 'column') prim = 40 * (Math.floor(x / 3) + Math.floor(z / 3) * ncx) + 1.5 * y + 0.2 * (x + z);
+          else prim = 40 * y + 1.5 * z + 0.4 * x;
+          cost = prim + 25 * waste - 1.2 * vol - 6 * cf;
+          if (constraint) cost += 0.9 * b.weight * y + (b.fragile ? 6 * (H - y - h) : 0);
+        }
+        if (!best || cost < best.cost) best = { cost, wi, b, x, y, z, w, h, d, rot, waste };
+      }
+    }
+  }
+  return best;
+}
+function pack(o) {
+  const { shape, stream, k, strategy = 'floor', orient = 'yaw', seed = 1, constraint = false } = o;
+  const { W, D } = shape;
+  const Hm = new Float32Array(W * D), topId = new Int32Array(W * D).fill(-1);
+  for (const ob of shape.obstacles) for (let x = ob.x0; x < ob.x1; x++) for (let z = ob.z0; z < ob.z1; z++) { Hm[x * D + z] = ob.h; topId[x * D + z] = -2; }
+  const byId = {}; stream.forEach(b => byId[b.id] = b);
+  const rng = rngOf(seed * 31 + 17);
+  const win = []; let next = 0; const events = []; let vol = 0, placed = 0, rejected = 0;
+  const fill = () => { while (win.length < k && next < stream.length) win.push(stream[next++]); };
+  fill();
+  while (win.length) {
+    const mv = chooseMove({ shape, Hm, topId, win, strategy, orient, rng, constraint, byId });
+    if (!mv) { // nothing in the lookahead fits: the container is closed and shipped
+      for (const r of win) events.push({ type: 'reject', id: r.id });
+      rejected = win.length; win.length = 0; break;
+    }
+    const sup = new Set();
+    for (let i = mv.x; i < mv.x + mv.w; i++) for (let kk = mv.z; kk < mv.z + mv.d; kk++) {
+      const c = i * D + kk; if (Math.abs(Hm[c] - mv.y) < 1e-6 && topId[c] >= 0) sup.add(topId[c]);
+      Hm[c] = mv.y + mv.h; topId[c] = mv.b.id;
+    }
+    events.push({ type: 'place', id: mv.b.id, x: mv.x, y: mv.y, z: mv.z, w: mv.w, h: mv.h, d: mv.d, rot: mv.rot, supports: [...sup] });
+    vol += mv.w * mv.h * mv.d; placed++;
+    win.splice(mv.wi, 1); fill();
+  }
+  return { events, vol, placed, rejected, fill: vol / shape.volume, k, strategy, constraint };
+}
+function evalConstraints(res, stream) {
+  const byId = {}; stream.forEach(b => byId[b.id] = b);
+  const crushed = new Set(); let viol = 0, m = 0, my = 0;
+  for (const e of res.events) {
+    if (e.type !== 'place') continue;
+    const b = byId[e.id]; m += b.weight; my += b.weight * (e.y + e.h / 2);
+    for (const s of e.supports) { const sb = byId[s]; if (sb.fragile || b.weight > sb.weight * 3 + 3) { crushed.add(s); viol++; } }
+  }
+  return { crushed, viol, cog: m ? my / m : 0 };
+}
+
+/* ================================================================
+   7. Deformable-item simulation: open-loop (blind) vs closed-loop (scan + re-plan)
+   ================================================================ */
+function simDeform(shape, stream, k, mode, seed) {
+  const { W, H, D } = shape;
+  const items = []; const rng = rngOf(seed * 13 + 5);
+  const ideal = new Float32Array(W * D);
+  const byId = {}; stream.forEach(b => byId[b.id] = b);
+  const win = []; let next = 0; const events = [];
+  const fill = () => { while (win.length < k && next < stream.length) win.push(stream[next++]); };
+  const top = it => it.yb + it.h * (1 - it.s);
+  const rectHas = (it, px, pz) => px >= it.x + it.dx && px < it.x + it.dx + it.w && pz >= it.z + it.dz && pz < it.z + it.dz + it.d;
+  const probe = (px, pz, upto) => { let t = 0, who = -1; for (let j = 0; j < upto; j++) { const it = items[j]; if (rectHas(it, px, pz)) { const tt = top(it); if (tt > t) { t = tt; who = j; } } } return [t, who]; };
+  const samplesOf = it => { const s = []; for (let i = 0; i < it.w * 2; i++) for (let j = 0; j < it.d * 2; j++) s.push([it.x + it.dx + 0.25 + i * 0.5, it.z + it.dz + 0.25 + j * 0.5]); return s; };
+  function settle() {
+    for (let pass = 0; pass < 3; pass++) {
+      const prov = [];
+      for (let i = 0; i < items.length; i++) {
+        const it = items[i]; const ss = samplesOf(it);
+        let mx = 0; const tops = ss.map(([px, pz]) => { const r = probe(px, pz, i); if (r[0] > mx) mx = r[0]; return r; });
+        it.frac = mx < 0.05 ? 1 : tops.filter(r => r[0] >= mx - 0.1).length / tops.length;
+        if (it.frac < 0.35) { // resting on a thin intruding edge: it tips and settles lower instead of perching on top
+          const srt = tops.map(r => r[0]).sort((a, b) => a - b); mx = srt[Math.floor(srt.length * 0.6)];
+        }
+        it.yb = mx; const sup = tops.filter(r => r[0] >= mx - 0.1 && r[1] >= 0);
+        prov[i] = sup.map(r => r[1]);
+      }
+      const load = new Array(items.length).fill(0);
+      for (let i = items.length - 1; i >= 0; i--) {
+        const carry = items[i].weight + load[i]; const p = prov[i];
+        if (p.length) for (const j of p) load[j] += carry / p.length;
+      }
+      items.forEach((it, i) => { it.load = load[i]; it.s = it.soft ? 0.07 + 0.31 * load[i] / (load[i] + 4) : 0; });
+    }
+  }
+  function measured() {
+    const Hm = new Float32Array(W * D);
+    for (let x = 0; x < W; x++) for (let z = 0; z < D; z++) {
+      let m = 0; for (const a of [0.25, 0.75]) for (const c of [0.25, 0.75]) m = Math.max(m, probe(x + a, z + c, items.length)[0]);
+      Hm[x * D + z] = m;
+    }
+    return Hm;
+  }
+  function cloud() {
+    const pts = []; for (let x = 0.125; x < W; x += 0.25) for (let z = 0.125; z < D; z += 0.25) pts.push(x, probe(x, z, items.length)[0] + 0.03, z);
+    return pts;
+  }
+  fill();
+  let issues = 0, placed = 0, vol = 0, guard = 0, fixes = 0;
+  while (win.length && guard++ < 400) {
+    const Hm = mode === 'closed' ? measured() : ideal;
+    const mv = chooseMove({ shape, Hm, win, strategy: 'floor', orient: 'yaw', rng, tol: mode === 'closed' ? 0.12 : 1e-6, minSupport: 0.6 });
+    if (!mv) { const r = win.shift(); events.push({ type: 'reject', id: r.id }); fill(); continue; }
+    const b = mv.b;
+    const it = { id: b.id, x: mv.x, z: mv.z, w: mv.w, h: mv.h, d: mv.d, rot: mv.rot, soft: b.soft, weight: b.weight, s: b.soft ? 0.07 : 0, dx: 0, dz: 0, yb: 0, tilt: 0 };
+    if (b.soft) {
+      const big = rng() < 0.28; const amp = big ? 0.28 + rng() * 0.1 : rng() * 0.12;
+      const ang = rng() * Math.PI * 2;
+      it.dx = THREE.MathUtils.clamp(Math.cos(ang) * amp, -mv.x, W - mv.x - mv.w);
+      it.dz = THREE.MathUtils.clamp(Math.sin(ang) * amp, -mv.z, D - mv.z - mv.d);
+    }
+    items.push(it); settle();
+    const check = () => { let q = null; if (it.yb > mv.y + 0.12) q = 'conflict'; else if (it.frac < 0.4 && it.yb > 0.05) q = 'unstable';
+      if (it.frac < 0.35) q = 'unstable'; if (top(it) > H + 0.05) q = 'overflow'; return q; };
+    let issue = check(), corrected = null;
+    if (issue && mode === 'closed' && it.soft) { // the scan sees the slump; the robot nudges the item back into its slot
+      corrected = { dx: it.dx, dz: it.dz, yb: it.yb }; it.dx = 0; it.dz = 0; settle(); issue = check();
+    }
+    if (corrected && !issue) fixes++;
+    if (issue) { issues++; it.tilt = (rng() < 0.5 ? -1 : 1) * (0.08 + rng() * 0.06); it.tiltAxis = rng() < 0.5 ? 'x' : 'z'; }
+    if (mode !== 'closed') for (let i = mv.x; i < mv.x + mv.w; i++) for (let kk = mv.z; kk < mv.z + mv.d; kk++) ideal[i * D + kk] = mv.y + mv.h;
+    placed++; vol += mv.w * mv.h * mv.d;
+    events.push({
+      type: 'place', id: b.id, plan: { x: mv.x, y: mv.y, z: mv.z, w: mv.w, h: mv.h, d: mv.d, rot: mv.rot },
+      act: { yb: it.yb, dx: it.dx, dz: it.dz, s: it.s, tilt: it.tilt, tiltAxis: it.tiltAxis }, corrected,
+      updates: items.map(q => ({ id: q.id, yb: q.yb, s: q.s })), issue,
+      cloud: mode === 'closed' ? cloud() : null, issues, placed, vol, fixes,
+    });
+    win.splice(mv.wi, 1); fill();
+  }
+  const maxTop = items.reduce((m, q) => Math.max(m, top(q)), 0);
+  return { events, issues, placed, vol, fixes, fill: vol / shape.volume, maxTop, mode };
+}
+
+/* ================================================================
+   8. Bay = container + lookahead rack + boxes + label
+   ================================================================ */
+const WORLD = new THREE.Group(); scene.add(WORLD);
+let BAYS = [];
+const glassMat = () => new THREE.MeshStandardMaterial({ color: 0x9ec5ff, transparent: true, opacity: 0.075, side: THREE.DoubleSide, depthWrite: false, roughness: 0.08, metalness: 0 });
+const edgeMat = () => new THREE.LineBasicMaterial({ color: 0xa8d0ff, transparent: true, opacity: 0.85 });
+const floorMat = () => new THREE.MeshStandardMaterial({ color: 0x1a2234, roughness: 0.95, metalness: 0, envMapIntensity: 0.35 });
+const gridMat = () => new THREE.LineBasicMaterial({ color: 0x5b6d92, transparent: true, opacity: 0.55 });
+
+function shapeVisual(sh) {
+  const g = new THREE.Group(); const { W, H, D } = sh;
+  let shell, floorGeo;
+  if (sh.kind === 'L') {
+    const s = new THREE.Shape([[0, 0], [W, 0], [W, -4], [6, -4], [6, -D], [0, -D]].map(([a, b]) => new THREE.Vector2(a, b)));
+    shell = new THREE.ExtrudeGeometry(s, { depth: H, bevelEnabled: false }); shell.rotateX(-Math.PI / 2);
+    floorGeo = new THREE.ShapeGeometry(s); floorGeo.rotateX(-Math.PI / 2);
+  } else if (sh.kind === 'uld') {
+    const s = new THREE.Shape([[0, 0], [W - 3, 0], [W, 3], [W, H], [0, H]].map(([a, b]) => new THREE.Vector2(a, b)));
+    shell = new THREE.ExtrudeGeometry(s, { depth: D, bevelEnabled: false });
+    floorGeo = new THREE.PlaneGeometry(W - 3, D); floorGeo.rotateX(-Math.PI / 2); floorGeo.translate((W - 3) / 2, 0, D / 2);
+  } else if (sh.kind === 'drum') {
+    shell = new THREE.CylinderGeometry(sh.R, sh.R, H, 96, 1, true); shell.translate(sh.cx, H / 2, sh.cz);
+    floorGeo = new THREE.CircleGeometry(sh.R, 96); floorGeo.rotateX(-Math.PI / 2); floorGeo.translate(sh.cx, 0, sh.cz);
+  } else {
+    shell = new THREE.BoxGeometry(W, H, D); shell.translate(W / 2, H / 2, D / 2);
+    floorGeo = new THREE.PlaneGeometry(W, D); floorGeo.rotateX(-Math.PI / 2); floorGeo.translate(W / 2, 0, D / 2);
+  }
+  const glass = new THREE.Mesh(shell, glassMat()); glass.renderOrder = 2; g.add(glass);
+  const edges = new THREE.LineSegments(new THREE.EdgesGeometry(shell, 25), edgeMat()); g.add(edges);
+  const fl = new THREE.Mesh(floorGeo, floorMat()); fl.position.y = 0.004; fl.receiveShadow = true; g.add(fl);
+  // voxel grid: shows the discretisation the planner reasons with
+  const pts = [];
+  if (D === 1) { // 2D well: grid on the back wall
+    for (let x = 0; x <= W; x++) pts.push(x, 0, 0.01, x, H, 0.01);
+    for (let y = 0; y <= H; y++) pts.push(0, y, 0.01, W, y, 0.01);
+    const back = new THREE.Mesh(new THREE.PlaneGeometry(W, H), new THREE.MeshStandardMaterial({ color: 0x1f2940, roughness: 0.9 }));
+    back.position.set(W / 2, H / 2, 0.003); back.receiveShadow = true; g.add(back);
+  } else {
+    for (let x = 0; x < W; x++) for (let z = 0; z < D; z++) {
+      if (!sh.cell(x, 0, z)) continue;
+      pts.push(x, .012, z, x + 1, .012, z, x, .012, z, x, .012, z + 1, x + 1, .012, z, x + 1, .012, z + 1, x, .012, z + 1, x + 1, .012, z + 1);
+    }
+  }
+  const gg = new THREE.BufferGeometry(); gg.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
+  g.add(new THREE.LineSegments(gg, gridMat()));
+  for (const ob of sh.obstacles) {
+    const m = new THREE.Mesh(roundedBoxGeo(ob.x1 - ob.x0, ob.h, ob.z1 - ob.z0, 0.25, 4), new THREE.MeshStandardMaterial({ color: 0x4a5266, roughness: 0.6, metalness: 0.3 }));
+    m.position.set((ob.x0 + ob.x1) / 2, ob.h / 2, (ob.z0 + ob.z1) / 2); m.castShadow = m.receiveShadow = true; g.add(m);
+    const hatch = makeSprite([{ text: 'wheel arch', size: 84, color: '#cfd8ea', weight: 700 }], 2.2); hatch.position.set((ob.x0 + ob.x1) / 2, ob.h + 0.35, (ob.z0 + ob.z1) / 2); g.add(hatch);
+  }
+  return g;
+}
+
+class Bay {
+  constructor(o) {
+    this.shape = o.shape; this.title = o.title || ''; this.showQueue = o.showQueue ?? true; this.k = o.k || 1;
+    this.color = o.color || '#ffb347'; this.tempo = o.tempo || 1; this.labels = o.labels || false;
+    this.g = new THREE.Group(); WORLD.add(this.g);
+    const { W, H, D } = this.shape;
+    this.pivot = new THREE.Group(); this.pivot.position.z = D; this.g.add(this.pivot);
+    this.vis = shapeVisual(this.shape); this.vis.position.z = -D; this.pivot.add(this.vis);
+    this.boxes = new THREE.Group(); this.g.add(this.boxes);
+    this.meshes = new Map();
+    this.ghost = new THREE.Group();
+    this.ghost.add(new THREE.LineSegments(unitEdges, new THREE.LineBasicMaterial({ color: 0x5ff2e0, transparent: true, opacity: 1, depthTest: false })));
+    this.ghost.add(new THREE.Mesh(unitBox, new THREE.MeshBasicMaterial({ color: 0x5ff2e0, transparent: true, opacity: 0.16, depthWrite: false })));
+    this.ghost.children[0].renderOrder = 12; this.ghost.visible = false; this.g.add(this.ghost);
+    this.label = makeSprite([{ text: this.title, size: 92 }, { text: '', size: 70, color: '#ffcf7a' }], Math.max(7.5, W * 0.95), { h: 300 });
+    this.label.position.set(W / 2, H + (D > 1 ? 2.3 : 1.5), D / 2); this.label.material.depthTest = false; this.g.add(this.label);
+    this.rack = new THREE.Group(); this.g.add(this.rack);
+    this.stats = { placed: 0, vol: 0, rejected: 0, issues: 0, viol: 0, extra: '' };
+    this.marks = new THREE.Group(); this.g.add(this.marks);
+    if (this.showQueue) this.setK(this.k);
+  }
+  get width() { return this.shape.W + (this.showQueue ? 1.4 + this.slots.cols * this.slots.cell : 0); }
+  extent() {
+    const p = this.g.position, { W, H, D } = this.shape;
+    return { x0: p.x - 0.3, x1: p.x + this.width + 0.3, y0: 0, y1: H + 2.4, z0: p.z, z1: p.z + D };
+  }
+  layoutSlots(k) {
+    const { W, H } = this.shape; const avail = Math.max(H, 6) + 0.6;
+    let best = null;
+    for (let cols = 1; cols <= 10; cols++) {
+      const rows = Math.ceil(k / cols); const cell = Math.min(2.6, avail / rows, 7 / cols);
+      if (!best || cell > best.cell + 1e-6) best = { cols, rows, cell };
+    }
+    best.scale = best.cell / 4.7; best.x0 = W + 1.4; best.ytop = avail - 0.3;
+    best.z = this.shape.D / 2;
+    return best;
+  }
+  setK(k) {
+    this.k = k; this.slots = this.layoutSlots(k);
+    this.rack.clear();
+    if (!this.showQueue) return;
+    const s = this.slots; const w = s.cols * s.cell, h = s.rows * s.cell;
+    const plate = new THREE.Mesh(new THREE.PlaneGeometry(w + 0.3, h + 0.3), new THREE.MeshStandardMaterial({ color: 0x1b2438, roughness: 0.9, transparent: true, opacity: 0.85 }));
+    plate.position.set(s.x0 + w / 2, s.ytop - h / 2, s.z - 2.4 * s.scale - 0.15); plate.receiveShadow = true; this.rack.add(plate);
+    const pts = []; const z = plate.position.z + 0.01;
+    for (let i = 0; i < k; i++) {
+      const c = this.slotPos(i), hh = s.cell / 2 - 0.06;
+      pts.push(c.x - hh, c.y - hh, z, c.x + hh, c.y - hh, z, c.x + hh, c.y - hh, z, c.x + hh, c.y + hh, z, c.x + hh, c.y + hh, z, c.x - hh, c.y + hh, z, c.x - hh, c.y + hh, z, c.x - hh, c.y - hh, z);
+    }
+    const gg = new THREE.BufferGeometry(); gg.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
+    this.rack.add(new THREE.LineSegments(gg, new THREE.LineBasicMaterial({ color: 0x3e4d6e })));
+    const c0 = this.slotPos(0), hh = s.cell / 2 - 0.03;
+    const nx = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.PlaneGeometry(hh * 2, hh * 2)), new THREE.LineBasicMaterial({ color: 0xffb347 }));
+    nx.position.set(c0.x, c0.y, z + 0.01); this.rack.add(nx);
+    const t = makeSprite([{ text: `LOOKAHEAD  ${k}`, size: 100, color: '#ffcf7a' }], Math.max(3.4, Math.min(5.2, w + 0.6)), { h: 180 });
+    t.position.set(s.x0 + w / 2, s.ytop + 0.65, s.z); this.rack.add(t);
+  }
+  slotPos(i) {
+    const s = this.slots; const r = Math.floor(i / s.cols), c = i % s.cols;
+    return new THREE.Vector3(s.x0 + (c + 0.5) * s.cell, s.ytop - (r + 0.5) * s.cell, s.z);
+  }
+  setLabel(sub) { this.label.userData.set([{ text: this.title, size: 92 }, { text: sub, size: 74, color: '#ffcf7a' }], { h: 300 }); }
+  meshFor(b) {
+    if (this.meshes.has(b.id)) return this.meshes.get(b.id);
+    const gap = 0.06; let geo, mat;
+    if (b.soft) {
+      const base = roundedBoxGeo(b.w - gap, b.h - gap, b.d - gap, Math.min(0.42, 0.34 * Math.min(b.w, b.h, b.d)), 4);
+      geo = base.clone(); geo.userData.base = base.attributes.position.array.slice();
+      mat = new THREE.MeshPhysicalMaterial({ color: b.color, roughness: 0.82, map: fabricTex, sheen: 1, sheenColor: new THREE.Color(0xffffff), sheenRoughness: 0.5 });
+    } else if (b.fragile) {
+      geo = roundedBoxGeo(b.w - gap, b.h - gap, b.d - gap, 0.06, 2);
+      mat = new THREE.MeshPhysicalMaterial({ color: '#ff9fb8', roughness: 0.25, clearcoat: 1, clearcoatRoughness: 0.15 });
+    } else {
+      geo = roundedBoxGeo(b.w - gap, b.h - gap, b.d - gap, 0.07, 2);
+      mat = new THREE.MeshStandardMaterial({ color: this.labels ? weightColor(b.weight) : b.color, map: cardTex, roughness: 0.74, metalness: 0 });
+    }
+    mat.emissive = new THREE.Color(0xffc266); mat.emissiveIntensity = 0;
+    const m = new THREE.Mesh(geo, mat); m.castShadow = m.receiveShadow = true;
+    m.userData = { b, s: 0 };
+    if (this.labels) {
+      const lines = b.fragile ? [{ text: 'FRAGILE', size: 54, color: '#7a1030' }, { text: `${b.weight} kg`, size: 74, color: '#3a0a1a' }]
+        : [{ text: `${b.weight} kg`, size: 92, color: b.weight > 12 ? '#ffffff' : '#1d1a14' }];
+      const c = textCanvas(lines, { w: 256, h: 160 });
+      const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
+      const lw = Math.min(b.w - 0.2, 1.7), lh = lw * 160 / 256;
+      if (lh < b.h - 0.1) {
+        const p = new THREE.Mesh(new THREE.PlaneGeometry(lw, lh), new THREE.MeshBasicMaterial({ map: tex, transparent: true, toneMapped: false }));
+        p.position.set(0, 0, b.d / 2 - gap / 2 + 0.006); m.add(p);
+      }
+    }
+    this.boxes.add(m); this.meshes.set(b.id, m);
+    return m;
+  }
+  clearBoxes() {
+    for (const m of this.meshes.values()) { killOf(m.position, m.scale, m.rotation, m.material); if (m.userData.b.soft) m.geometry.dispose(); m.material.dispose(); }
+    this.boxes.clear(); this.meshes.clear(); this.marks.clear(); this.ghost.visible = false;
+    this.stats = { placed: 0, vol: 0, rejected: 0, issues: 0, viol: 0, extra: '' };
+  }
+  dispose() { this.clearBoxes(); WORLD.remove(this.g); }
+  /** world-aligned final dims & rotation for a placement */
+  static pose(e) {
+    return { pos: new THREE.Vector3(e.x + e.w / 2, e.y + e.h / 2, e.z + e.d / 2), rot: e.rot ? 1 : 0 };
+  }
+  rotFor(e, orient) { return e.rot ? (orient === 'xy' ? { x: 0, y: 0, z: Math.PI / 2 } : { x: 0, y: Math.PI / 2, z: 0 }) : { x: 0, y: 0, z: 0 }; }
+  showGhost(e) {
+    this.ghost.visible = true; this.ghost.position.set(e.x + e.w / 2, e.y + e.h / 2, e.z + e.d / 2);
+    this.ghost.scale.set(e.w - 0.04, e.h - 0.04, e.d - 0.04);
+  }
+  async layoutQueue(tok, win, added, dur = 0.4) {
+    if (!this.showQueue) return;
+    const s = this.slots; const ps = [];
+    win.forEach((b, i) => {
+      const m = this.meshFor(b); const p = this.slotPos(i);
+      if (added.includes(b)) { m.position.set(p.x + 1.2, p.y, p.z); m.scale.setScalar(0.001); m.rotation.set(0, 0, 0); }
+      killOf(m.position, m.scale);
+      ps.push(tw(m.position, { x: p.x, y: p.y, z: p.z, duration: dur, ease: 'power2.out' }, this.tempo));
+      ps.push(tw(m.scale, { x: s.scale, y: s.scale, z: s.scale, duration: dur, ease: 'back.out(1.6)' }, this.tempo));
+    });
+    await A(tok, Promise.all(ps));
+  }
+  async flyTo(tok, m, e, orient, o = {}) {
+    killOf(m.position, m.scale, m.rotation);
+    const p0 = m.position.clone(), s0 = m.scale.x, r0 = m.rotation.clone();
+    const tgt = new THREE.Vector3(e.x + e.w / 2, (o.yTarget ?? e.y) + e.h / 2, e.z + e.d / 2);
+    if (!this.showQueue || o.spawn) { p0.set(tgt.x, this.shape.H + 3.5, tgt.z); m.position.copy(p0); m.scale.setScalar(0.001); }
+    const rT = this.rotFor(e, orient);
+    const lift = Math.max(p0.y, tgt.y) + 1.6;
+    const c1 = new THREE.Vector3(p0.x, lift, p0.z), c2 = new THREE.Vector3(tgt.x, lift, tgt.z);
+    const st = { t: 0 }; const v = new THREE.Vector3();
+    await A(tok, tw(st, {
+      t: 1, duration: o.dur ?? 0.62, ease: 'power2.inOut', onUpdate: () => {
+        const t = st.t, u = 1 - t;
+        v.set(0, 0, 0).addScaledVector(p0, u * u * u).addScaledVector(c1, 3 * u * u * t).addScaledVector(c2, 3 * u * t * t).addScaledVector(tgt, t * t * t);
+        m.position.copy(v);
+        const sc = (!this.showQueue || o.spawn) ? Math.min(1, t * 2.2) : s0 + (1 - s0) * Math.min(1, t * 1.6);
+        m.scale.setScalar(Math.max(0.001, sc));
+        m.rotation.set(r0.x + (rT.x - r0.x) * t, r0.y + (rT.y - r0.y) * t, r0.z + (rT.z - r0.z) * t);
+      }
+    }, this.tempo));
+  }
+  async land(tok, m) {
+    await A(tok, tw(m.scale, { y: 0.93, x: 1.02, z: 1.02, duration: 0.07, ease: 'power1.out' }, this.tempo));
+    await A(tok, tw(m.scale, { y: 1, x: 1, z: 1, duration: 0.16, ease: 'back.out(2)' }, this.tempo));
+  }
+  async pulse(tok, m, k = 0.7, d = 0.22) {
+    killOf(m.material);
+    await A(tok, tw(m.material, { emissiveIntensity: k, duration: d * 0.5, ease: 'power1.out' }, this.tempo));
+    tw(m.material, { emissiveIntensity: 0, duration: d, ease: 'power1.in' }, this.tempo);
+  }
+  async reject(tok, m) {
+    killOf(m.position, m.scale, m.material);
+    m.material.transparent = true; m.material.emissive.set(0xff3b3b);
+    tw(m.material, { emissiveIntensity: 0.9, duration: 0.12 }, this.tempo);
+    const p = m.position;
+    await A(tok, Promise.all([
+      tw(p, { x: p.x + 2.5, y: -1.5, duration: 0.45, ease: 'power2.in' }, this.tempo),
+      tw(m.material, { opacity: 0, duration: 0.45, ease: 'power1.in' }, this.tempo)]));
+    m.visible = false;
+  }
+}
+function weightColor(w) {
+  const t = THREE.MathUtils.clamp(Math.log(w) / Math.log(30), 0, 1);
+  const a = new THREE.Color('#f7e7c4'), b = new THREE.Color('#d9893f'), c = new THREE.Color('#3b2f5e');
+  return t < 0.5 ? a.lerp(b, t * 2) : b.lerp(c, (t - 0.5) * 2);
+}
+function clearWorld() { BAYS.forEach(b => b.dispose()); BAYS = []; WORLD.clear(); scanner.visible = false; }
+function layoutRow(bays, gap = 3, z = 0) {
+  let x = 0; for (const b of bays) { b.g.position.set(x, 0, z - b.shape.D / 2); x += b.width + gap; }
+  const tot = x - gap; for (const b of bays) b.g.position.x -= tot / 2;
+}
+function layoutGrid(bays, cols, gx = 4, gz = 6) {
+  const W = Math.max(...bays.map(b => b.width)), D = Math.max(...bays.map(b => b.shape.D));
+  const rows = Math.ceil(bays.length / cols);
+  bays.forEach((b, i) => {
+    const r = Math.floor(i / cols), c = i % cols;
+    b.g.position.set((c - (cols - 1) / 2) * (W + gx) - b.shape.W / 2, 0, (r - (rows - 1) / 2) * (D + gz) - b.shape.D / 2);
+  });
+}
+function bounds(bays) {
+  const e = bays.map(b => b.extent());
+  return { x0: Math.min(...e.map(q => q.x0)), x1: Math.max(...e.map(q => q.x1)), y0: 0, y1: Math.max(...e.map(q => q.y1)), z0: Math.min(...e.map(q => q.z0)), z1: Math.max(...e.map(q => q.z1)) };
+}
+
+/* ---------- scanner (perception) visuals ---------- */
+const scanner = new THREE.Group(); scene.add(scanner); scanner.visible = false;
+const scanSheet = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ color: 0x39ff9f, transparent: true, opacity: 0.28, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
+scanSheet.rotation.y = Math.PI / 2; scanner.add(scanSheet);
+const scanHead = new THREE.Mesh(roundedBoxGeo(0.5, 0.35, 1, 0.1, 2), new THREE.MeshStandardMaterial({ color: 0x1d2333, roughness: 0.4, metalness: 0.6, emissive: new THREE.Color(0x39ff9f), emissiveIntensity: 0.6 }));
+scanner.add(scanHead);
+function makeCloud(n) {
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(n * 3), 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(n * 3), 3));
+  const p = new THREE.Points(g, new THREE.PointsMaterial({ size: 0.075, vertexColors: true, transparent: true, opacity: 0.95, depthWrite: false, toneMapped: false }));
+  p.renderOrder = 11; p.frustumCulled = false; return p;
+}
+function setCloud(pts, arr, H) {
+  const P = pts.geometry.attributes.position, C = pts.geometry.attributes.color; const n = Math.min(P.count, arr.length / 3);
+  const c = new THREE.Color();
+  for (let i = 0; i < n; i++) {
+    P.setXYZ(i, arr[i * 3], arr[i * 3 + 1], arr[i * 3 + 2]);
+    c.setHSL(0.62 - 0.55 * Math.min(1, arr[i * 3 + 1] / H), 0.95, 0.58); C.setXYZ(i, c.r, c.g, c.b);
+  }
+  pts.geometry.setDrawRange(0, n); P.needsUpdate = true; C.needsUpdate = true;
+}
+function deformSoft(m, s) {
+  const b = m.userData.b; if (!b.soft) return;
+  m.userData.s = s;
+  const g = m.geometry, base = g.userData.base, P = g.attributes.position.array; const h = b.h - 0.06;
+  for (let i = 0; i < P.length; i += 3) {
+    const y = base[i + 1], t = (y + h / 2) / h;
+    const bf = 1 + s * 0.6 * (1 - Math.pow(2 * t - 1, 2));
+    P[i] = base[i] * bf; P[i + 2] = base[i + 2] * bf; P[i + 1] = -h / 2 + (y + h / 2) * (1 - s);
+  }
+  g.attributes.position.needsUpdate = true; g.computeBoundingSphere();
+}
+
+/* ================================================================
+   9. Playback of packing runs
+   ================================================================ */
+const PULSE = new Set();
+let hudQueued = false;
+function hud() { if (!hudQueued) { hudQueued = true; requestAnimationFrame(() => { hudQueued = false; renderHUD(); }); } }
+const swallow = p => p.catch(e => { if (e !== CANCEL) console.error(e); });
+
+function cutTail(events) { let n = events.length; while (n > 0 && events[n - 1].type === 'reject') n--; return n; }
+async function playRun(tok, bay, stream, res, orient = 'yaw') {
+  bay.clearBoxes(); bay.res = res;
+  const win = []; let next = 0;
+  const fill = () => { const add = []; while (win.length < res.k && next < stream.length) { const b = stream[next++]; win.push(b); add.push(b); } return add; };
+  let add = fill();
+  await bay.layoutQueue(tok, win, add, 0.45);
+  const last = cutTail(res.events);
+  for (let i = 0; i < last; i++) {
+    const e = res.events[i]; const b = stream[e.id]; const m = bay.meshFor(b);
+    if (e.type === 'place') {
+      if (bay.showQueue) await bay.pulse(tok, m, 0.9, 0.22);
+      bay.showGhost(e);
+      await bay.flyTo(tok, m, e, orient);
+      bay.ghost.visible = false;
+      swallow(bay.land(tok, m));
+      bay.stats.placed++; bay.stats.vol += e.w * e.h * e.d;
+    } else { await bay.reject(tok, m); bay.stats.rejected++; }
+    win.splice(win.indexOf(b), 1); add = fill();
+    swallow(bay.layoutQueue(tok, win, add, 0.32));
+    bay.setLabel(`${Math.round(100 * bay.stats.vol / bay.shape.volume)}% full`); hud();
+  }
+  const rest = win.map(b => bay.meshes.get(b.id)).filter(Boolean);
+  await A(tok, Promise.all(rest.map(m => bay.reject(tok, m))));
+  bay.stats.rejected = res.rejected; bay.stats.done = true;
+  bay.setLabel(`${Math.round(100 * res.fill)}% full`); hud();
+  return res;
+}
+function placeInstant(bay, stream, res, orient = 'yaw') {
+  bay.clearBoxes(); bay.res = res;
+  for (const e of res.events) {
+    if (e.type !== 'place') continue;
+    const m = bay.meshFor(stream[e.id]); m.position.set(e.x + e.w / 2, e.y + e.h / 2, e.z + e.d / 2);
+    const r = bay.rotFor(e, orient); m.rotation.set(r.x, r.y, r.z); m.scale.setScalar(1);
+    bay.stats.placed++; bay.stats.vol += e.w * e.h * e.d;
+  }
+  bay.stats.rejected = res.rejected; bay.stats.done = true;
+  bay.setLabel(`${Math.round(100 * res.fill)}% full`); hud();
+}
+async function unpackAway(tok, bay) {
+  const ms = [...bay.meshes.values()].filter(m => m.visible);
+  ms.sort((a, b) => b.position.y - a.position.y);
+  await A(tok, Promise.all(ms.map((m, i) => {
+    killOf(m.position, m.scale);
+    return Promise.all([
+      tw(m.position, { y: m.position.y + 5 + Math.random() * 2, x: m.position.x + (Math.random() - .5) * 4, duration: 0.7, delay: i * 0.012, ease: 'power2.in' }, bay.tempo),
+      tw(m.scale, { x: 0.001, y: 0.001, z: 0.001, duration: 0.7, delay: i * 0.012, ease: 'power2.in' }, bay.tempo)]);
+  })));
+  bay.clearBoxes(); hud();
+}
+async function scanSweep(tok, bay, cloudArr) {
+  const { W, H, D } = bay.shape;
+  bay.g.add(scanner); scanner.visible = true;
+  scanSheet.scale.set(D + 0.4, H + 0.6, 1); scanSheet.position.set(0, (H + 0.6) / 2 - 0.1, D / 2);
+  scanHead.position.set(0, H + 0.9, D / 2); scanHead.scale.set(1, 1, D + 0.4);
+  const st = { x: -0.2 }; scanner.position.x = -0.2;
+  await A(tok, tw(st, { x: W + 0.2, duration: 0.5, ease: 'sine.inOut', onUpdate: () => { scanner.position.x = st.x; } }, bay.tempo));
+  if (cloudArr) setCloud(bay.cloud, cloudArr, H);
+  scanner.visible = false;
+}
+async function playDeform(tok, bay, stream, sim) {
+  bay.clearBoxes();
+  const closed = sim.mode === 'closed';
+  if (closed) { if (!bay.cloud) { bay.cloud = makeCloud(4000); bay.g.add(bay.cloud); } setCloud(bay.cloud, [], 1); }
+  let prevCloud = [];
+  { const { W, D } = bay.shape; for (let x = 0.125; x < W; x += 0.25) for (let z = 0.125; z < D; z += 0.25) prevCloud.push(x, 0.03, z); }
+  const last = cutTail(sim.events);
+  for (let i = 0; i < last; i++) {
+    const e = sim.events[i]; if (e.type !== 'place') continue;
+    const b = stream[e.id], p = e.plan, a = e.act;
+    if (closed) await scanSweep(tok, bay, prevCloud);
+    const m = bay.meshFor(b);
+    bay.showGhost(p);
+    await bay.flyTo(tok, m, p, 'yaw', { dur: 0.55 });
+    m.userData.pose = { ...p };
+    // release: the real world takes over
+    const rot = bay.rotFor(p, 'yaw');
+    if (e.corrected) { // perception caught a slump: show it, then the robot nudges it back
+      const c = e.corrected; const o = { s: m.userData.s };
+      await A(tok, Promise.all([tw(m.position, { x: p.x + p.w / 2 + c.dx, z: p.z + p.d / 2 + c.dz, y: c.yb + p.h / 2, duration: 0.4, ease: 'power2.in' }, bay.tempo),
+        tw(o, { s: a.s, duration: 0.4, onUpdate: () => deformSoft(m, o.s) }, bay.tempo)]));
+      m.material.emissive.set(0xffb020); m.material.emissiveIntensity = 0.7;
+      const ck = makeSprite([{ text: 'scan: slumped → nudge', size: 70, color: '#1a1205' }], 3.4, { w: 1024, h: 150, bg: '#ffcf5a' });
+      ck.position.set(p.x + p.w / 2, p.y + p.h + 0.9, p.z + p.d / 2); bay.marks.add(ck);
+      await A(tok, sleep(0.35));
+      tw(m.material, { emissiveIntensity: 0, duration: 0.5 }, bay.tempo);
+      setTimeout(() => { bay.marks.remove(ck); }, 900 / (S.speed * bay.tempo));
+    }
+    const ps = [];
+    const tgtY = a.yb + p.h / 2;
+    ps.push(tw(m.position, { x: p.x + p.w / 2 + a.dx, z: p.z + p.d / 2 + a.dz, y: tgtY, duration: 0.42, ease: 'power2.in' }, bay.tempo));
+    if (a.tilt) ps.push(tw(m.rotation, { x: rot.x + (a.tiltAxis === 'x' ? a.tilt : 0), z: rot.z + (a.tiltAxis === 'z' ? a.tilt : 0), duration: 0.42, ease: 'power2.in' }, bay.tempo));
+    if (b.soft) { const o = { s: m.userData.s }; ps.push(tw(o, { s: a.s, duration: 0.7, ease: 'elastic.out(1,0.45)', onUpdate: () => deformSoft(m, o.s) }, bay.tempo)); }
+    for (const u of e.updates) {
+      if (u.id === e.id) continue;
+      const q = bay.meshes.get(u.id); if (!q || !q.userData.pose) continue;
+      const yy = u.yb + q.userData.pose.h / 2;
+      if (Math.abs(q.position.y - yy) > 0.004) ps.push(tw(q.position, { y: yy, duration: 0.55, ease: 'power2.out' }, bay.tempo));
+      if (q.userData.b.soft && Math.abs(q.userData.s - u.s) > 0.004) { const o = { s: q.userData.s }; ps.push(tw(o, { s: u.s, duration: 0.6, ease: 'elastic.out(1,0.5)', onUpdate: () => deformSoft(q, o.s) }, bay.tempo)); }
+    }
+    const dev = Math.abs(p.y - a.yb) > 0.15 || Math.hypot(a.dx, a.dz) > 0.25;
+    if (dev && !closed) { bay.ghost.children[0].material.color.set(0xff8a3d); bay.ghost.children[1].material.color.set(0xff8a3d); }
+    await A(tok, Promise.all(ps));
+    if (e.issue) {
+      m.material.emissive.set(0xff2d2d); m.material.emissiveIntensity = 0.55; PULSE.add(m);
+      const mk = makeSprite([{ text: '!', size: 200, color: '#fff' }], 0.9, { w: 256, h: 256, bg: '#e5383b', border: '#fff' });
+      mk.position.set(p.x + p.w / 2 + a.dx, a.yb + p.h + 0.7, p.z + p.d / 2 + a.dz); bay.marks.add(mk);
+    }
+    if (dev && !closed) await A(tok, sleep(0.18));
+    bay.ghost.visible = false; bay.ghost.children[0].material.color.set(0x5ff2e0); bay.ghost.children[1].material.color.set(0x5ff2e0);
+    if (e.cloud) prevCloud = e.cloud;
+    bay.stats.placed = e.placed; bay.stats.vol = e.vol; bay.stats.issues = e.issues; bay.stats.fixes = e.fixes;
+    bay.setLabel(`${e.placed} boxes · ${e.issues} errors`); hud();
+  }
+  if (closed) await scanSweep(tok, bay, prevCloud);
+  bay.stats.done = true; hud();
+}
+
+/* ================================================================
+   10. UI: captions, HUD, controls
+   ================================================================ */
+const $ = s => document.querySelector(s);
+let capTimer = 0;
+function caption(kick, ttl, bod = '', chips = []) {
+  const el = $('#caption'); el.classList.add('hide'); clearTimeout(capTimer);
+  capTimer = setTimeout(() => {
+    el.querySelector('.kick').textContent = kick; el.querySelector('.ttl').textContent = ttl;
+    el.querySelector('.bod').innerHTML = bod;
+    el.querySelector('.chips').innerHTML = chips.map(c => `<span>${c}</span>`).join('');
+    el.classList.toggle('hide', !ttl);
+  }, 260);
+}
+function hero(t1, t2) { const h = $('#hero'); if (!t1) { h.classList.add('hide'); return; } h.querySelector('.t1').innerHTML = t1; h.querySelector('.t2').innerHTML = t2 || ''; h.classList.remove('hide'); }
+function renderHUD() {
+  const rows = BAYS.filter(b => !b.noHud).map(b => {
+    const st = b.stats; const f = st.vol / b.shape.volume;
+    let sub = `<b>${st.placed}</b> packed`;
+    if (b.mode === 'deform') sub = `<span class="${st.issues ? 'bad' : ''}">${st.issues} placement errors</span>` + (st.fixes ? ` · ${st.fixes} caught by scan and fixed` : '');
+    else if (b.mode === 'cons') sub += st.done && b.cons ? ` · <span class="${b.cons.viol ? 'bad' : ''}">${b.cons.viol} load violations</span> · CoG ${Math.round(100 * b.cons.cog / b.shape.H)}% height` : '';
+    else sub += ` · ${st.rejected} ${st.done ? 'left over' : 'rejected'}`;
+    const big = b.mode === 'deform' ? `${st.placed} items` : `${Math.round(f * 100)}%`;
+    return `<div class="mrow"><div class="mname"><span class="mdot" style="background:${b.color}"></span>${b.title}</div><div class="mval">${big}</div>
+      <div class="mbar"><i style="width:${Math.min(100, f * 100).toFixed(1)}%"></i></div><div class="msub">${sub}</div></div>`;
+  });
+  $('#mrows').innerHTML = rows.join('') || '<div class="msub">—</div>';
+  $('#metrics').style.display = rows.length ? '' : 'none';
+}
+function seg(label, opts, val, on) {
+  const g = document.createElement('div'); g.className = 'grp';
+  g.innerHTML = `<label>${label}</label><div class="seg" role="group" aria-label="${label}"></div>`;
+  const s = g.querySelector('.seg');
+  for (const [v, t] of opts) {
+    const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.className = v === val ? 'on' : ''; b.setAttribute('aria-pressed', v === val);
+    b.addEventListener('click', () => on(v)); s.appendChild(b);
+  }
+  return g;
+}
+function slider(label, min, max, val, on, presets = []) {
+  const g = document.createElement('div'); g.className = 'grp';
+  const id = 'r' + Math.random().toString(36).slice(2, 7);
+  g.innerHTML = `<label for="${id}">${label}</label><input id="${id}" type="range" min="${min}" max="${max}" step="1" value="${val}"><span class="kval">${val}</span>`;
+  const r = g.querySelector('input'), o = g.querySelector('.kval');
+  r.addEventListener('input', () => o.textContent = r.value);
+  r.addEventListener('change', () => on(+r.value));
+  for (const p of presets) { const b = document.createElement('button'); b.type = 'button'; b.textContent = p; b.addEventListener('click', () => { r.value = p; o.textContent = p; on(p); }); g.appendChild(b); }
+  return g;
+}
+function btn(t, on, title = '') { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.title = title; b.addEventListener('click', on); return b; }
+const rerun = () => { stopFilm(); runChapter(S.chapter, false); };
+const newBoxes = () => btn('🎲 New boxes', () => { S.seed = (S.seed * 7 + 3) % 997 + 1; rerun(); }, 'Generate a new random box stream');
+const STRATS = [['floor', 'Floor first'], ['wall', 'Wall by wall'], ['column', 'Columns'], ['random', 'Random']];
+const SHAPE_OPTS = [['box', 'Box'], ['L', 'L-shape'], ['uld', 'ULD'], ['van', 'Van'], ['drum', 'Drum']];
+function buildCtx() {
+  const c = $('#ctx'); c.innerHTML = ''; const id = CH[S.chapter].id;
+  if (id === 'look') c.append(slider('Lookahead', 1, 50, S.k, v => { S.k = v; rerun(); }, [1, 5, 50]), newBoxes());
+  if (id === 'compare' || id === 'deform' || id === 'cons') c.append(newBoxes());
+  if (id === 'strat') c.append(seg('Strategy', STRATS, S.strategy, v => { S.strategy = v; rerun(); }), slider('Lookahead', 1, 50, S.k3, v => { S.k3 = v; rerun(); }, [1, 10, 50]), newBoxes());
+  if (id === 'shape') {
+    c.append(seg('Container', SHAPE_OPTS, S.shape, v => { S.shape = v; rerun(); }));
+    c.append(seg('Show', [['all', 'All 4 strategies'], ['one', 'One strategy']], S.stratView, v => { S.stratView = v; rerun(); }));
+    if (S.stratView === 'one') c.append(seg('Strategy', STRATS, S.strategy, v => { S.strategy = v; rerun(); }));
+    c.append(newBoxes());
+  }
+}
+S.k3 = 10;
+
+/* ================================================================
+   11. Chapters
+   ================================================================ */
+const STRAT_TXT = {
+  floor: ['Floor first', 'Complete one level, then start the next. Stable and predictable, but awkward gaps get sealed in between layers.'],
+  wall: ['Wall by wall', 'Build a full-height wall at the back, then the next one in front of it, the way trucks are loaded from the door.'],
+  column: ['Column by column', 'Stack a tower on one footprint, then move to the next one. Simple to plan, but tall towers can lean, and the seams between them waste space.'],
+  random: ['No strategy (random)', 'Every move is physically valid, just picked at random. Look how quickly the space gets wasted.'],
+};
+const SHAPE_TXT = {
+  box: ['Rectangular box: the easy case', 'Straight walls and a flat floor. Everything the planner learned so far still applies.'],
+  L: ['L-shaped bay: the inside corner causes trouble', 'The notch splits the floor into two zones. Boxes that would fit by volume do not fit by footprint.'],
+  uld: ['Air-cargo ULD: a sloped wall', 'The contoured side of an LD3-style container steps outward with height. Low layers are narrower than high ones.'],
+  van: ['Van with wheel arches: obstacles on the floor', 'Fixed humps break up the floor. Boxes have to bridge across them or work around them.'],
+  drum: ['Round drum: square boxes, curved wall', 'Rectangular boxes cannot use the curved edge. The grid shows how much floor actually holds a box.'],
+};
+const fmt = r => `${Math.round(r.fill * 100)}%`;
+
+async function chIntro(tok, film) {
+  clearWorld(); caption('', '');
+  const sh = makeShape('box'); const st = makeStream(S.seed, 90, '3d');
+  const bay = new Bay({ shape: sh, title: 'Container', showQueue: false, tempo: 4.5 }); bay.noHud = true; bay.label.visible = false;
+  BAYS = [bay]; layoutRow(BAYS); hud();
+  await A(tok, setView(bounds(BAYS), { theta: 0.7, phi: 1.12, pad: 1, topMin: 0.33 }, 0.01));
+  rig.auto = 0.06;
+  hero('Why is packing boxes <em>so hard?</em>', 'Mixed box sizes, limited lookahead, odd-shaped containers, boxes that squash, and rules about what goes on top. We will add these one at a time.');
+  await playRun(tok, bay, st, pack({ shape: sh, stream: st, k: 50, strategy: 'floor' }));
+  await A(tok, sleep(film ? 2.5 : 0.1));
+  if (film) hero('');
+}
+async function chLook(tok, film) {
+  hero(''); clearWorld();
+  const sh = makeShape('flat'); const st = makeStream(S.seed, 50, '2d');
+  const ks = film ? [1, 5, 50] : [S.k];
+  const bay = new Bay({ shape: sh, title: '', showQueue: true, k: ks[0], tempo: film ? 1.7 : 1.3 }); BAYS = [bay];
+  for (const k of ks) {
+    bay.title = `Lookahead ${k}`; bay.setK(k); bay.clearBoxes(); bay.setLabel(''); layoutRow(BAYS);
+    await A(tok, setView(bounds(BAYS), '2d', rig.fov < 12 ? 0.8 : 1.6));
+    const t = k === 1 ? ['You see 1 box. No choice, you just react.', 'Whatever arrives next has to go in somewhere. Awkward sizes leave holes that nothing can fill later.']
+      : k <= 9 ? [`You see ${k} boxes. Now you can choose.`, 'With a small buffer the planner picks <b>which</b> box goes next and <b>where</b> it fits most snugly.']
+        : [`You see ${k} boxes. Close to perfect Tetris.`, 'A large lookahead lets the planner match shapes to gaps, so there are fewer holes and the container ends up fuller.'];
+    caption('01 · Lookahead', t[0], t[1]);
+    const r = pack({ shape: sh, stream: st, k, orient: 'none' });
+    await playRun(tok, bay, st, r, 'none');
+    caption('01 · Lookahead', `Lookahead ${k}: ${fmt(r)} full`, t[1] + `<br><b>${r.placed}</b> boxes packed, ${r.rejected} left over.`);
+    await A(tok, sleep(film ? 2.2 : 0.1));
+  }
+}
+async function chCompare(tok, film) {
+  hero(''); clearWorld();
+  const sh = makeShape('flat'); const st = makeStream(S.seed, 50, '2d');
+  const cols = ['#ff6b6b', '#ffb347', '#4fd1c5'];
+  BAYS = [1, 5, 50].map((k, i) => new Bay({ shape: sh, title: `Lookahead ${k}`, showQueue: true, k, tempo: 1.6, color: cols[i] }));
+  layoutRow(BAYS, 2.2); hud();
+  await A(tok, setView(bounds(BAYS), '2d', 1.4));
+  caption('02 · Same boxes, different foresight', 'One box stream, packed three ways', 'Every container receives exactly the same boxes in the same order. The only difference is how many upcoming boxes the planner can see.');
+  const rs = [1, 5, 50].map(k => pack({ shape: sh, stream: st, k, orient: 'none' }));
+  await A(tok, Promise.all(BAYS.map((b, i) => playRun(tok, b, st, rs[i], 'none'))));
+  caption('02 · Same boxes, different foresight', 'Seeing further ahead packs tighter', `Lookahead 1: <b>${fmt(rs[0])}</b> · Lookahead 5: <b>${fmt(rs[1])}</b> · Lookahead 50: <b>${fmt(rs[2])}</b>.<br>A bigger buffer means more choice, which leaves fewer unfillable holes.`);
+  await A(tok, sleep(film ? 3 : 0.1));
+}
+async function ch3D(tok, film) {
+  hero(''); clearWorld();
+  const fl = makeShape('flat'), sh = makeShape('box');
+  const s2 = makeStream(S.seed, 50, '2d'), s3 = makeStream(S.seed, 90, '3d');
+  const flat = new Bay({ shape: fl, title: '2D', showQueue: false }); flat.noHud = true; flat.label.visible = false;
+  const bay = new Bay({ shape: sh, title: 'Floor first', showQueue: false, k: 10, tempo: film ? 2.4 : 1.8 });
+  BAYS = [flat, bay];
+  bay.g.position.set(-sh.W / 2, 0, -sh.D / 2); flat.g.position.set(-sh.W / 2, 0, sh.D / 2 - 1);
+  bay.pivot.scale.z = 1 / sh.D; bay.label.visible = false;
+  placeInstant(flat, s2, pack({ shape: fl, stream: s2, k: 5, orient: 'none' }), 'none');
+  hud();
+  await A(tok, setView(bounds([flat]), '2d', rig.fov < 12 ? 0.9 : 1.4));
+  caption('03 · Into 3D', 'So far this has been a 2D puzzle', 'Tetris only has width and height. A real container also has <b>depth</b>.');
+  await A(tok, sleep(1.8));
+  flat.vis.visible = false;
+  caption('03 · Into 3D', 'Add depth and the choices explode', 'Every box can now go to any (x, z) spot on the floor and face two ways. That is far more possible placements at every step, and each one changes what fits afterwards.');
+  await A(tok, Promise.all([
+    tw(bay.pivot.scale, { z: 1, duration: 2.4, ease: 'power3.inOut' }),
+    setView(bounds([bay]), { theta: 0.62, phi: 1.08 }, 2.6, 'power2.inOut')]));
+  await A(tok, sleep(0.4));
+  await unpackAway(tok, flat);
+  bay.label.visible = true; bay.title = 'Floor first'; bay.showQueue = true; bay.setK(10);
+  const x0 = bay.g.position.x; layoutRow([bay]); const x1 = bay.g.position.x; bay.g.position.x = x0; BAYS = [bay];
+  tw(bay.g.position, { x: x1, duration: 1.1, ease: 'power2.inOut' });
+  await A(tok, setView(bounds([bay]), { theta: 0.55, phi: 1.05 }, 1.2));
+  caption('03 · Into 3D', 'More room means more ways to fill it', 'Same planner and the same lookahead idea (10 boxes). Here it fills the floor first, back to front.');
+  const r = pack({ shape: sh, stream: s3, k: 10, strategy: 'floor' });
+  await playRun(tok, bay, s3, r);
+  caption('03 · Into 3D', `${fmt(r)} full, but is "floor first" the best order?`, 'The order in which you build is a strategy choice of its own. Next: walls, columns, and no plan at all.');
+  await A(tok, sleep(film ? 2.2 : 0.1));
+}
+async function chStrat(tok, film) {
+  hero(''); clearWorld();
+  const sh = makeShape('box'); const st = makeStream(S.seed, 90, '3d');
+  const list = film ? ['floor', 'wall', 'column', 'random'] : [S.strategy];
+  const bay = new Bay({ shape: sh, title: '', showQueue: true, k: S.k3, tempo: film ? 2.8 : 2 }); BAYS = [bay]; layoutRow(BAYS);
+  await A(tok, setView(bounds(BAYS), { theta: 0.55, phi: 1.05 }, 1.4));
+  const results = [];
+  for (const s of list) {
+    if (bay.meshes.size) { caption('04 · Strategy', 'Unpack, and try another order…', ''); await unpackAway(tok, bay); }
+    bay.title = STRAT_TXT[s][0]; bay.setLabel('');
+    caption('04 · Strategy', STRAT_TXT[s][0], STRAT_TXT[s][1]);
+    const r = pack({ shape: sh, stream: st, k: S.k3, strategy: s, seed: S.seed });
+    await playRun(tok, bay, st, r); results.push([STRAT_TXT[s][0], r]);
+    caption('04 · Strategy', `${STRAT_TXT[s][0]}: ${fmt(r)} full`, STRAT_TXT[s][1] + (results.length > 1 ? '<br>' + results.map(([n, q]) => `${n} <b>${fmt(q)}</b>`).join(' · ') : ''));
+    await A(tok, sleep(film ? 2.2 : 0.1));
+  }
+}
+async function chShape(tok, film) {
+  hero(''); clearWorld();
+  const st = makeStream(S.seed, 90, '3d');
+  const shapes = film ? ['box', 'L', 'uld', 'van', 'drum'] : [S.shape];
+  const all = film || S.stratView === 'all';
+  const cols = { floor: '#ffb347', wall: '#4fd1c5', column: '#9b8cff', random: '#ff6b6b' };
+  for (const kind of shapes) {
+    if (BAYS.length) {
+      await A(tok, Promise.all(BAYS.map(b => tw(b.g.scale, { x: 0.001, y: 0.001, z: 0.001, duration: 0.5, ease: 'back.in(1.4)' }))));
+      clearWorld();
+    }
+    const sh = makeShape(kind);
+    const strs = all ? ['floor', 'wall', 'column', 'random'] : [S.strategy];
+    BAYS = strs.map(s => new Bay({ shape: sh, title: STRAT_TXT[s][0], showQueue: !all, k: 10, tempo: all ? 3 : 2.2, color: cols[s] }));
+    if (all) layoutGrid(BAYS, 2, 3.5, 5.5); else layoutRow(BAYS);
+    BAYS.forEach(b => { b.g.scale.setScalar(0.001); b.setLabel(''); });
+    hud();
+    await A(tok, Promise.all([setView(bounds(BAYS), { theta: 0.5, phi: all ? 0.92 : 1.05, pad: 1 }, 1.2),
+      ...BAYS.map((b, i) => tw(b.g.scale, { x: 1, y: 1, z: 1, duration: 0.7, delay: 0.08 * i, ease: 'back.out(1.5)' }))]));
+    caption(`05 · Container shape · ${sh.name}`, SHAPE_TXT[kind][0], SHAPE_TXT[kind][1]);
+    const rs = BAYS.map((b, i) => pack({ shape: sh, stream: st, k: 10, strategy: strs[i], seed: S.seed }));
+    await A(tok, Promise.all(BAYS.map((b, i) => playRun(tok, b, st, rs[i]))));
+    const best = rs.map((r, i) => [STRAT_TXT[strs[i]][0], r]).sort((a, b) => b[1].fill - a[1].fill);
+    caption(`05 · Container shape · ${sh.name}`, SHAPE_TXT[kind][0], SHAPE_TXT[kind][1] + '<br>' + best.map(([n, r]) => `${n} <b>${fmt(r)}</b>`).join(' · '));
+    await A(tok, sleep(film ? 2.6 : 0.1));
+  }
+}
+async function chDeform(tok, film) {
+  hero(''); clearWorld();
+  const sh = makeShape('box'); const st = makeStream(S.seed, 70, 'deform');
+  const A1 = new Bay({ shape: sh, title: 'Plan once, place blind', showQueue: false, tempo: film ? 2.2 : 1.7, color: '#ff6b6b' });
+  const B1 = new Bay({ shape: sh, title: 'Scan, then re-plan every move', showQueue: false, tempo: film ? 2.2 : 1.7, color: '#4fd1c5' });
+  A1.mode = B1.mode = 'deform'; BAYS = [A1, B1]; layoutRow(BAYS, 4); hud();
+  await A(tok, setView(bounds(BAYS), { theta: 0.42, phi: 1.02 }, 1.5));
+  caption('06 · Deformable items', 'Boxes do not stay where you put them', 'Soft cartons and bags <b>compress</b> under load, <b>bulge</b> and <b>slump</b> sideways. Cyan wireframe = where the planner meant to put the item. Solid = where it actually ended up.');
+  const sa = simDeform(sh, st, 8, 'open', S.seed), sb = simDeform(sh, st, 8, 'closed', S.seed);
+  await A(tok, Promise.all([playDeform(tok, A1, st, sa), playDeform(tok, B1, st, sb)]));
+  caption('06 · Deformable items', 'Sensing turns surprises into decisions',
+    `Blind: <b>${sa.placed}</b> items, <b style="color:#ff6b6b">${sa.issues} placement errors</b> (items landing on slumped bags, tipping, sticking out of the top).<br>Scan and re-plan: <b>${sb.placed}</b> items, <b>${sb.issues}</b> errors. The scan caught ${sb.fixes} slumps and the robot nudged them back.`);
+  await A(tok, sleep(film ? 3.5 : 0.1));
+}
+async function chCons(tok, film) {
+  hero(''); clearWorld();
+  const sh = makeShape('box'); const st = makeStream(S.seed, 80, 'cons');
+  const A1 = new Bay({ shape: sh, title: 'Volume only', showQueue: false, tempo: film ? 2.6 : 2, color: '#ff6b6b', labels: true });
+  const B1 = new Bay({ shape: sh, title: 'Heavy at the bottom, fragile on top', showQueue: false, tempo: film ? 2.6 : 2, color: '#4fd1c5', labels: true });
+  A1.mode = B1.mode = 'cons'; BAYS = [A1, B1]; layoutRow(BAYS, 4); hud();
+  await A(tok, setView(bounds(BAYS), { theta: 0.3, phi: 1.1 }, 1.5));
+  caption('07 · Load rules', 'Not every box can go just anywhere', 'Darker means heavier. <b style="color:#ff9fb8">Pink = fragile.</b> Rules: no box may rest on a fragile one, and nothing may sit on a box much lighter than itself.');
+  const ra = pack({ shape: sh, stream: st, k: 10, strategy: 'floor' }), rb = pack({ shape: sh, stream: st, k: 10, strategy: 'floor', constraint: true });
+  await A(tok, Promise.all([playRun(tok, A1, st, ra), playRun(tok, B1, st, rb)]));
+  const ca = evalConstraints(ra, st), cb = evalConstraints(rb, st); A1.cons = ca; B1.cons = cb;
+  for (const [bay, c, r] of [[A1, ca, ra], [B1, cb, rb]]) {
+    for (const id of c.crushed) {
+      const m = bay.meshes.get(id); if (!m) continue;
+      m.material.emissive.set(0xff2d2d); PULSE.add(m);
+      const mk = makeSprite([{ text: '✕', size: 190, color: '#fff' }], 0.8, { w: 256, h: 256, bg: '#e5383b', border: '#fff' });
+      mk.position.copy(m.position); mk.position.z += stream0(st, id).d / 2 + 0.3; bay.marks.add(mk);
+    }
+    // centre of gravity marker
+    let M = 0, cx = 0, cy = 0, cz = 0;
+    for (const e of r.events) if (e.type === 'place') { const w = st[e.id].weight; M += w; cx += w * (e.x + e.w / 2); cy += w * (e.y + e.h / 2); cz += w * (e.z + e.d / 2); }
+    const g = new THREE.Group();
+    const ball = new THREE.Mesh(new THREE.SphereGeometry(0.32, 32, 16), new THREE.MeshBasicMaterial({ color: 0xffe14d, depthTest: false, toneMapped: false })); ball.renderOrder = 13; g.add(ball);
+    const lg = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, -cy / M, 0)]);
+    const ln = new THREE.Line(lg, new THREE.LineBasicMaterial({ color: 0xffe14d, depthTest: false })); ln.renderOrder = 13; g.add(ln);
+    const lb = makeSprite([{ text: `Centre of gravity · ${Math.round(100 * c.cog / sh.H)}% height`, size: 84, color: '#ffe14d' }], 6.5, { h: 150, bg: 'rgba(10,14,22,.75)' }); lb.position.set(0, 0.75, 0); lb.material.depthTest = false; g.add(lb);
+    g.position.set(cx / M, cy / M, cz / M); bay.marks.add(g);
+    bay.setLabel(`${c.viol} violations`);
+  }
+  hud();
+  caption('07 · Load rules', 'Rules cost space, but nothing gets crushed',
+    `Volume only: <b>${fmt(ra)}</b> full, <b style="color:#ff6b6b">${ca.viol} violations</b>, centre of gravity at ${Math.round(100 * ca.cog / sh.H)}% of the height.<br>With rules: <b>${fmt(rb)}</b> full, <b>${cb.viol} violations</b>, centre of gravity at ${Math.round(100 * cb.cog / sh.H)}%.`);
+  await A(tok, sleep(film ? 4 : 0.1));
+}
+const stream0 = (st, id) => st[id];
+async function chRecap(tok, film) {
+  hero(''); clearWorld();
+  const st = makeStream(S.seed, 90, '3d');
+  BAYS = ['uld', 'drum', 'van'].map(k => new Bay({ shape: makeShape(k), title: SHAPES[k].name, showQueue: false })); BAYS.forEach(b => b.noHud = true);
+  layoutRow(BAYS, 3);
+  BAYS.forEach(b => placeInstant(b, st, pack({ shape: b.shape, stream: st, k: 50, strategy: 'floor' })));
+  await A(tok, setView(bounds(BAYS), { theta: 0.45, phi: 1.02 }, 1.6));
+  rig.auto = 0.05;
+  caption('08 · Recap', '3D bin packing is many problems stacked together', 'Each factor on its own is hard. Together they call for planning that keeps sensing the scene and adapting as it goes.',
+    ['Box variability', 'Lookahead', 'Build strategy', 'Container geometry', 'Deformation + perception', 'Load and stability rules']);
+  await A(tok, sleep(film ? 7 : 0.1));
+}
+const CH = [
+  { id: 'intro', name: 'Intro', run: chIntro },
+  { id: 'look', name: 'Lookahead', run: chLook },
+  { id: 'compare', name: '1 · 5 · 50', run: chCompare },
+  { id: 'to3d', name: 'Into 3D', run: ch3D },
+  { id: 'strat', name: 'Strategies', run: chStrat },
+  { id: 'shape', name: 'Container shape', run: chShape },
+  { id: 'deform', name: 'Deformable', run: chDeform },
+  { id: 'cons', name: 'Load rules', run: chCons },
+  { id: 'recap', name: 'Recap', run: chRecap },
+];
+
+/* ================================================================
+   12. Chapter / film control
+   ================================================================ */
+async function runChapter(i, film) {
+  S.chapter = i; const tok = newToken(); PULSE.clear(); rig.auto = 0;
+  [...$('#chaps').children].forEach((b, j) => { b.classList.toggle('on', j === i); b.setAttribute('aria-selected', j === i); });
+  $('#prog i').style.width = `${100 * (i + (film ? 0 : 1)) / CH.length}%`;
+  buildCtx();
+  try {
+    await CH[i].run(tok, film);
+    if (film && S.film && tok === TOKEN) {
+      if (i < CH.length - 1) runChapter(i + 1, true); else stopFilm();
+    }
+  } catch (e) { if (e !== CANCEL) { console.error(e); showErr(e); } }
+}
+function startFilm() { S.film = true; $('#bFilm').textContent = '⏸ Stop film'; runChapter(S.chapter === CH.length - 1 ? 0 : S.chapter, true); }
+function stopFilm() { S.film = false; $('#bFilm').textContent = '▶ Play film'; }
+function showErr(e) { const el = $('#err'); el.style.display = 'block'; el.textContent = 'Something went wrong: ' + (e && e.message || e); setTimeout(() => el.style.display = 'none', 6000); }
+CH.forEach((c, i) => { const b = document.createElement('button'); b.type = 'button'; b.setAttribute('role', 'tab'); b.innerHTML = `<span class="n">${i}</span>${c.name}`; b.addEventListener('click', () => { stopFilm(); runChapter(i, false); }); $('#chaps').appendChild(b); });
+$('#bFilm').addEventListener('click', () => S.film ? (stopFilm(), runChapter(S.chapter, false)) : startFilm());
+$('#bReplay').addEventListener('click', () => runChapter(S.chapter, S.film));
+$('#bSkip').addEventListener('click', () => { SKIP = true; finishAll(); });
+$('#selSpeed').addEventListener('change', e => { S.speed = +e.target.value; if (gsap) gsap.globalTimeline.timeScale(1); });
+$('#selQ').addEventListener('change', e => { S.quality = e.target.value; applyQuality(); });
+window.addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+  if (e.code === 'Space') { e.preventDefault(); $('#bFilm').click(); }
+  else if (e.code === 'ArrowRight') { stopFilm(); runChapter(Math.min(CH.length - 1, S.chapter + 1), false); }
+  else if (e.code === 'ArrowLeft') { stopFilm(); runChapter(Math.max(0, S.chapter - 1), false); }
+  else if (e.key === 'r' || e.key === 'R') $('#bReplay').click();
+  else if (e.key === 's' || e.key === 'S') $('#bSkip').click();
+});
+
+/* ================================================================
+   13. Render loop
+   ================================================================ */
+let tPrev = performance.now();
+function loop(now) {
+  requestAnimationFrame(loop);
+  const dt = Math.min(0.05, (now - tPrev) / 1000); tPrev = now;
+  if (!gsap) mini.update(now);
+  const k = 0.35 + 0.3 * Math.sin(now / 180);
+  for (const m of PULSE) m.material.emissiveIntensity = k;
+  applyRig(dt);
+  if (TEST && !window.__renderNow) return;
+  window.__renderNow = false;
+  renderer.render(scene, camera);
+}
+applyQuality(); resize(); $('#selQ').value = S.quality;
+document.getElementById('loading').remove();
+window.__app = { scene, S, viewParams, bounds, rig, camera, CH, runChapter, pack, simDeform, makeShape, makeStream, evalConstraints, get BAYS() { return BAYS; }, get gsap() { return !!gsap; }, ACTIVE, renderer };
+requestAnimationFrame(loop);
+runChapter(0, false);
+
+</script>
+</body>
+</html>
