@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+<title>Phone Puppet - Three.js</title>
+<style>
+  :root{color-scheme:dark;--bg:#07111f;--panel:rgba(10,24,42,.86);--line:#294563;--text:#eaf3ff;--muted:#9fb3c8;--accent:#54d7ff;--ok:#64e6a2;--warn:#ffd166}
+  *{box-sizing:border-box} html,body{margin:0;min-height:100%;font-family:Inter,system-ui,-apple-system,Segoe UI,sans-serif;background:var(--bg);color:var(--text)}
+  button,input{font:inherit} button{cursor:pointer;border:0;border-radius:12px;padding:11px 14px;font-weight:750;background:var(--accent);color:#04111b} button.secondary{background:#172a40;color:var(--text);border:1px solid var(--line)} button:disabled{opacity:.45;cursor:not-allowed}
+  #stage{position:fixed;inset:0} canvas{display:block}
+  .panel{position:fixed;z-index:3;background:var(--panel);backdrop-filter:blur(12px);border:1px solid var(--line);box-shadow:0 16px 50px #0007;border-radius:18px}
+  #desktopUI{left:18px;top:18px;width:min(355px,calc(100vw - 36px));padding:16px} h1{font-size:19px;margin:0 0 5px}.sub{color:var(--muted);font-size:13px;line-height:1.4}.row{display:flex;gap:9px;align-items:center;flex-wrap:wrap;margin-top:12px}
+  .status{display:flex;align-items:center;gap:8px;margin-top:12px;font-size:13px}.dot{width:9px;height:9px;border-radius:50%;background:var(--warn);box-shadow:0 0 12px currentColor}.dot.ok{background:var(--ok)}
+  #qrWrap{margin-top:13px;padding:12px;background:#fff;border-radius:14px;display:none;width:max-content;max-width:100%}#qrWrap img,#qrWrap canvas{display:block;max-width:180px;width:100%;height:auto}
+  .field{margin-top:10px}.field label{font-size:12px;color:var(--muted);display:block;margin-bottom:5px}.field input{width:100%;border-radius:10px;border:1px solid var(--line);background:#071524;color:var(--text);padding:9px}
+  #help{position:fixed;right:18px;bottom:18px;padding:10px 13px;font-size:12px;color:var(--muted)}
+  #phoneUI{display:none;min-height:100dvh;padding:24px;background:radial-gradient(circle at 50% 20%,#16395b,#07111f 62%);align-items:center;justify-content:center;text-align:center}
+  .phoneCard{width:min(440px,100%);padding:24px;border:1px solid var(--line);background:var(--panel);border-radius:24px;box-shadow:0 18px 60px #0008}.phoneIcon{font-size:70px;line-height:1;display:inline-block;transform:rotate(-12deg)}
+  #liveData{margin:18px 0;color:var(--muted);font-variant-numeric:tabular-nums}.big{width:100%;padding:16px;font-size:17px}.hint{font-size:12px;color:var(--muted);margin-top:12px;line-height:1.5}
+  @media(max-width:600px){#desktopUI{top:10px;left:10px;width:calc(100vw - 20px)}#help{display:none}}
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<section id="desktopUI" class="panel">
+  <h1>Phone Puppet</h1>
+  <div class="sub">Move your phone to control the character's highlighted right arm.</div>
+  <div class="status"><span id="dot" class="dot"></span><span id="status">Creating a secure peer session...</span></div>
+  <div class="row"><button id="showQR" disabled>Show phone QR</button><button id="resetPose" class="secondary">Reset pose</button></div>
+  <div id="qrWrap" aria-label="Controller QR code"></div>
+  <div id="urlField" class="field" hidden><label for="publicUrl">Public HTTPS address for this HTML</label><input id="publicUrl" placeholder="https://your-site.example/index.html"/><div class="row"><button id="makeQR">Create QR</button></div></div>
+</section>
+<div id="help" class="panel">Drag to orbit · Scroll to zoom · R resets pose</div>
+<section id="phoneUI">
+  <div class="phoneCard">
+    <div class="phoneIcon">📱</div><h1>Arm controller</h1>
+    <p class="sub">Hold your phone upright. Enable motion, then tilt and rotate it. Keep this page open.</p>
+    <div id="phoneStatus" class="status" style="justify-content:center"><span class="dot"></span><span>Preparing connection...</span></div>
+    <div id="liveData">β 0° &nbsp; γ 0° &nbsp; α 0°</div>
+    <button id="enableMotion" class="big">Enable motion control</button>
+    <button id="centerPhone" class="big secondary" style="margin-top:10px">Center current pose</button>
+    <div class="hint">Motion access requires HTTPS. On iPhone, permission is requested only after tapping the button.</div>
+  </div>
+</section>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.5/peerjs.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script type="module">
+import * as THREE from "https://cdnjs.cloudflare.com/ajax/libs/three.js/0.187.0/three.module.min.js";
+(()=>{
+'use strict';
+const qs=new URLSearchParams(location.search), isPhone=qs.get('role')==='controller', hostId=qs.get('host');
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+if(isPhone){ document.getElementById('stage').style.display='none';document.getElementById('desktopUI').style.display='none';document.getElementById('help').style.display='none';document.getElementById('phoneUI').style.display='flex'; startPhone(); }
+else startDesktop();
+
+function startPhone(){
+  const status=document.querySelector('#phoneStatus span:last-child'), dot=document.querySelector('#phoneStatus .dot'), live=document.getElementById('liveData');
+  let conn=null, base=null, latest={a:0,b:0,g:0}, sending=false;
+  if(!hostId){status.textContent='Invalid QR: missing host ID';return;}
+  const peer=new Peer();
+  peer.on('open',()=>{ status.textContent='Connecting to character...'; conn=peer.connect(hostId,{reliable:false,serialization:'json'}); conn.on('open',()=>{status.textContent='Connected';dot.classList.add('ok');}); conn.on('close',()=>{status.textContent='Connection closed';dot.classList.remove('ok');}); conn.on('error',()=>status.textContent='Connection error'); });
+  peer.on('error',e=>status.textContent='Peer error: '+e.type);
+  function angleDiff(x,y){let d=x-y; while(d>180)d-=360;while(d<-180)d+=360;return d;}
+  function onOrientation(e){
+    latest={a:e.alpha||0,b:e.beta||0,g:e.gamma||0}; if(!base)base={...latest};
+    live.textContent=`β ${latest.b.toFixed(0)}°   γ ${latest.g.toFixed(0)}°   α ${latest.a.toFixed(0)}°`;
+    if(conn?.open && !sending){ sending=true; requestAnimationFrame(()=>{sending=false; conn.send({type:'orientation', beta:clamp((latest.b-base.b)/55,-1,1), gamma:clamp((latest.g-base.g)/55,-1,1), alpha:clamp(angleDiff(latest.a,base.a)/80,-1,1)});}); }
+  }
+  async function enable(){
+    try{ if(typeof DeviceOrientationEvent!=='undefined' && typeof DeviceOrientationEvent.requestPermission==='function'){const p=await DeviceOrientationEvent.requestPermission();if(p!=='granted')throw new Error('Motion permission was not granted');}
+      window.addEventListener('deviceorientation',onOrientation,true); document.getElementById('enableMotion').textContent='Motion enabled';document.getElementById('enableMotion').disabled=true; status.textContent=conn?.open?'Connected · motion active':'Motion active · connecting...';
+    }catch(err){status.textContent=err.message;}
+  }
+  document.getElementById('enableMotion').addEventListener('click',enable);
+  document.getElementById('centerPhone').addEventListener('click',()=>base={...latest});
+}
+
+function startDesktop(){
+  const stage=document.getElementById('stage'), status=document.getElementById('status'), dot=document.getElementById('dot'), showQR=document.getElementById('showQR'), qrWrap=document.getElementById('qrWrap');
+  const scene=new THREE.Scene(); scene.background=new THREE.Color(0x07111f); scene.fog=new THREE.Fog(0x07111f,10,24);
+  const camera=new THREE.PerspectiveCamera(40,innerWidth/innerHeight,.1,100); camera.position.set(7,4.6,10);
+  const renderer=new THREE.WebGLRenderer({antialias:true}); renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFShadowMap; stage.appendChild(renderer.domElement);
+  const hemi=new THREE.HemisphereLight(0xaedcff,0x17202c,2.2);scene.add(hemi); const key=new THREE.DirectionalLight(0xffffff,3.2);key.position.set(5,9,6);key.castShadow=true;key.shadow.mapSize.set(1024,1024);scene.add(key);
+  const floor=new THREE.Mesh(new THREE.CircleGeometry(6,64),new THREE.MeshStandardMaterial({color:0x10233a,roughness:.78,metalness:.12}));floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;scene.add(floor);
+  const grid=new THREE.GridHelper(12,24,0x2d5272,0x17314a);grid.position.y=.006;scene.add(grid);
+  const mat=(c,em=0)=>new THREE.MeshStandardMaterial({color:c,roughness:.38,metalness:.12,emissive:em,emissiveIntensity:.15}); const bodyMat=mat(0x4b7bec), jointMat=mat(0xe6efff), activeMat=mat(0x45e0ff,0x16708a), darkMat=mat(0x162b43);
+  const root=new THREE.Group();scene.add(root);
+  function box(w,h,d,m=bodyMat){const x=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);x.castShadow=true;x.receiveShadow=true;return x}
+  function sphere(r,m=jointMat){const x=new THREE.Mesh(new THREE.SphereGeometry(r,24,16),m);x.castShadow=true;return x}
+  const pelvis=box(1.55,.65,.72,darkMat);pelvis.position.y=3.05;root.add(pelvis); const torso=box(2.15,2.3,.9,bodyMat);torso.position.y=4.5;root.add(torso); const neck=box(.36,.38,.36,jointMat);neck.position.y=5.96;root.add(neck); const head=box(1.12,1.15,1.0,jointMat);head.position.y=6.75;root.add(head);
+  const face=box(.56,.12,.03,darkMat);face.position.set(0,6.66,.515);root.add(face);[-.27,.27].forEach(x=>{const eye=sphere(.075,activeMat);eye.position.set(x,6.9,.535);root.add(eye)});
+  function leg(side){const hip=new THREE.Group();hip.position.set(side*.58,2.82,0);root.add(hip);hip.add(sphere(.27));const upper=box(.55,1.65,.58,bodyMat);upper.position.y=-.95;hip.add(upper);const knee=new THREE.Group();knee.position.y=-1.83;hip.add(knee);knee.add(sphere(.25));const lower=box(.48,1.55,.5,bodyMat);lower.position.y=-.88;knee.add(lower);const foot=box(.62,.35,1.05,darkMat);foot.position.set(0,-1.75,.22);knee.add(foot)} leg(-1);leg(1);
+  function arm(side,active){const shoulder=new THREE.Group();shoulder.position.set(side*1.35,5.23,0);root.add(shoulder);shoulder.add(sphere(.31,active?activeMat:jointMat));const upper=box(.55,1.55,.58,active?activeMat:bodyMat);upper.position.y=-.88;shoulder.add(upper);const elbow=new THREE.Group();elbow.position.y=-1.72;shoulder.add(elbow);elbow.add(sphere(.25,active?activeMat:jointMat));const fore=box(.48,1.42,.5,active?activeMat:bodyMat);fore.position.y=-.81;elbow.add(fore);const hand=box(.55,.58,.38,jointMat);hand.position.y=-1.67;elbow.add(hand);return {shoulder,elbow}} const left=arm(-1,false), right=arm(1,true);
+  left.shoulder.rotation.z=-.08; right.shoulder.rotation.z=.08; const target={x:0,z:.08,e:0}, current={x:0,z:.08,e:0};
+  function reset(){target.x=0;target.z=.08;target.e=0} document.getElementById('resetPose').addEventListener('click',reset);addEventListener('keydown',e=>{if(e.key.toLowerCase()==='r')reset()});
+  const peer=new Peer(); let controllerUrl='';
+  peer.on('open',id=>{status.textContent='Ready to pair';showQR.disabled=false; const base=location.href.split('?')[0].split('#')[0]; controllerUrl=base+'?role=controller&host='+encodeURIComponent(id); if(location.protocol==='file:'){document.getElementById('urlField').hidden=false;status.textContent='Host this file on HTTPS, then enter its address';}});
+  peer.on('connection',conn=>{status.textContent='Phone connecting...';conn.on('open',()=>{status.textContent='Phone connected';dot.classList.add('ok');qrWrap.style.display='none'});conn.on('data',d=>{if(d?.type==='orientation'){target.x=clamp(-d.beta*1.25,-1.35,1.35);target.z=clamp(.08-d.gamma*1.3,-1.25,1.35);target.e=clamp(-.25-d.alpha*1.15,-1.5,.25)}});conn.on('close',()=>{status.textContent='Phone disconnected';dot.classList.remove('ok')})});
+  peer.on('error',e=>status.textContent='Connection error: '+e.type);
+  function drawQR(url){qrWrap.innerHTML='';new QRCode(qrWrap,{text:url,width:180,height:180,colorDark:'#07111f',colorLight:'#ffffff',correctLevel:QRCode.CorrectLevel.M});qrWrap.style.display='block'}
+  showQR.addEventListener('click',()=>{if(location.protocol==='file:'){document.getElementById('urlField').hidden=false;document.getElementById('publicUrl').focus()}else drawQR(controllerUrl)});
+  document.getElementById('makeQR').addEventListener('click',()=>{let u=document.getElementById('publicUrl').value.trim();try{const url=new URL(u);if(url.protocol!=='https:')throw 0;url.search='';url.searchParams.set('role','controller');url.searchParams.set('host',peer.id);drawQR(url.href);status.textContent='Scan the QR with your phone'}catch{status.textContent='Enter a valid HTTPS address'}});
+  let dragging=false,px=0,py=0,yaw=.38,pitch=.17,dist=12; renderer.domElement.addEventListener('pointerdown',e=>{dragging=true;px=e.clientX;py=e.clientY;renderer.domElement.setPointerCapture(e.pointerId)});renderer.domElement.addEventListener('pointermove',e=>{if(!dragging)return;yaw-=(e.clientX-px)*.006;pitch=clamp(pitch+(e.clientY-py)*.005,-.15,.65);px=e.clientX;py=e.clientY});renderer.domElement.addEventListener('pointerup',()=>dragging=false);renderer.domElement.addEventListener('wheel',e=>{dist=clamp(dist+e.deltaY*.01,7,18)},{passive:true});
+  function animate(){requestAnimationFrame(animate);current.x+=(target.x-current.x)*.12;current.z+=(target.z-current.z)*.12;current.e+=(target.e-current.e)*.12;right.shoulder.rotation.x=current.x;right.shoulder.rotation.z=current.z;right.elbow.rotation.x=current.e;camera.position.set(Math.sin(yaw)*Math.cos(pitch)*dist,3.8+Math.sin(pitch)*dist,Math.cos(yaw)*Math.cos(pitch)*dist);camera.lookAt(0,3.6,0);renderer.render(scene,camera)}animate();
+  addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+}
+})();
+</script>
+</body>
+</html>
