@@ -944,6 +944,12 @@ const ACTS=[
  {id:"aushadha",name:"Aushadha – starting medicine / treatment",hi:"औषध",best:[0,4,6,7,12,13,14,16,18,21,22,23,26],ok:[3,11,20,25],bad:[1,2,5,8,9,10,17,19,24],
   tGood:[1,2,3,5,6,7,10,11,12,13,15],tBad:[4,9,14,30],vGood:[0,1,3,4,5],vBad:[2,6],lagna:"any",panAvoid:["Roga"],
   basis:"Aushadha muhurta: Kshipra, Mridu and Chara nakshatras plus Mula."},
+ {id:"vivadaReply",name:"Vivada-uttara – reply to a legal / tax notice, settlement",hi:"विवाद उत्तर / कर",dispute:"reply",best:[...NK.kshipra,...NK.dhruva,...NK.mridu],ok:NK.chara,bad:HARSH,
+  tGood:[2,3,5,7,8,10,11,13],tBad:[4,9,14,30],vGood:[0,3,4],vOk:[1,5],vBad:[2],lagna:"fixed",lagnaOk:"dual",eighth:1,panAvoid:["Mrityu","Roga"],
+  basis:"Replying to authority (government, tax department, court registry) or settling a matter: Kshipra (quick acceptance), Dhruva (lasting settlement) and Mridu (cordial hearing) nakshatras; Jaya tithis (3, 8, 13) for success; Thursday (Jupiter – justice), Sunday (Sun – government), Wednesday (Mercury – documents); fixed lagna, 8th empty; 6th, 10th and 11th lords strong; lagna lord stronger than 7th lord. Tikshna/Ugra stars are avoided because they push matters into confrontation. A statutory deadline always comes first."},
+ {id:"shatruVijaya",name:"Shatru-vijaya – contesting litigation, counter-claim",hi:"शत्रु विजय / मुकदमा",dispute:"contest",harsh:true,best:[...NK.tikshna,...NK.ugra],ok:NK.mishra,bad:[...NK.mridu,...NK.dhruva],
+  tGood:[3,8,13,4,9,14],tBad:[30],vGood:[2,0,6],vOk:[4],vBad:[1,5],lagna:"any",eighth:1,panAvoid:["Mrityu"],
+  basis:"Acts against an opponent (filing or contesting a case, counter-claim): Tikshna and Ugra nakshatras, which Muhurta Chintamani allots to acts against enemies; Jaya tithis (3, 8, 13) best, Rikta (4, 9, 14) acceptable; Tuesday, Sunday or Saturday; Mars or Sun hora; lagna lord stronger than the 7th lord (opponent); malefics in 3, 6, 11; 6th lord strong; 8th empty. Mridu and Dhruva stars favour the other side settling in. A statutory deadline always comes first."},
  {id:"shubh",name:"General shubh karya (any auspicious start)",hi:"शुभ कार्य",best:SOFT,ok:NK.mishra,bad:HARSH,tGood:[2,3,5,7,10,11,12,13,15],tBad:[4,9,14,30],vGood:[1,3,4,5],vBad:[2],lagna:"fixed",lagnaOk:"dual",asta:1,eighth:1,panAvoid:["Mrityu","Agni","Raja","Chora","Roga"],
   basis:"General rules common to all auspicious works (Shubhashubha prakarana)."}];
 function natureAct(c){const harsh=c==="ugra"||c==="tikshna";
@@ -1021,8 +1027,8 @@ function breakpoints(ctx){
  return [ctx.jd0,...[...bp].sort((a,b)=>a-b),ctx.jd1];}
 
 /* ---------- evaluation at a moment ---------- */
-const SRC={sh:"MC · Shubhashubha prakarana",nk:"MC · Nakshatra prakarana",sk:"MC · Sankranti prakarana",go:"MC · Gochara prakarana",sm:"MC · Samskara prakarana",vv:"MC · Vivaha prakarana",ya:"MC · Yatra prakarana",va:"MC · Vastu prakarana",gp:"MC · Griha-pravesha prakarana",lg:"MC · Lagna-shuddhi (in each prakarana)",pop:"Popular / regional practice (not core MC)",raman:"B. V. Raman, Muhurtha (panchaka)"};
-const ACT_SRC={vivaha:"vv",griha:"gp",arambha:"va",yatra:"ya",namakarana:"sm",anna:"sm",chuda:"sm",karna:"sm",upanayana:"sm",vidya:"sm",vyapara:"nk",seva:"nk",vahana:"nk",kraya:"nk",vikraya:"nk",aushadha:"nk",shubh:"sh"};
+const SRC={sh:"MC · Shubhashubha prakarana",nk:"MC · Nakshatra prakarana",sk:"MC · Sankranti prakarana",go:"MC · Gochara prakarana",sm:"MC · Samskara prakarana",vv:"MC · Vivaha prakarana",ya:"MC · Yatra prakarana",va:"MC · Vastu prakarana",gp:"MC · Griha-pravesha prakarana",lg:"MC · Lagna-shuddhi (in each prakarana)",pop:"Popular / regional practice (not core MC)",raman:"B. V. Raman, Muhurtha (panchaka)",vd:"MC · Nakshatra prakarana (sanjna) + Kalaprakashika · Prashna Marga (6/7/10/11) · Jaimini"};
+const ACT_SRC={vivaha:"vv",griha:"gp",arambha:"va",yatra:"ya",namakarana:"sm",anna:"sm",chuda:"sm",karna:"sm",upanayana:"sm",vidya:"sm",vyapara:"nk",seva:"nk",vahana:"nk",kraya:"nk",vikraya:"nk",aushadha:"nk",shubh:"sh",vivadaReply:"vd",shatruVijaya:"vd"};
 const KRAKACHA=[12,11,10,9,8,7,6];            // tithi (1–15) that makes Krakacha with Sun..Sat (vara no. + tithi = 13)
 const SAMVARTAKA={0:7,3:1};                     // Sunday Saptami, Wednesday Pratipada
 const YAMAGHANTA=[9,15,5,18,2,3,12];            // nakshatra index with Sun..Sat
@@ -1128,6 +1134,19 @@ function evalAt(t,ctx,act,opt){
  else if(kart) add("Lagna","Papa-kartari on lagna","malefics in 12th and 2nd",-4,"Lagna hemmed by malefics",SRC.lg);
  const ben=["Jupiter","Venus","Mercury"].filter(p=>[1,4,5,7,9,10].includes(H[p]));if(ben.length)add("Lagna","Benefics in kendra/kona",ben.map(p=>p+" "+H[p]).join(", "),Math.min(3,ben.length+(ben.includes("Jupiter")?1:0)),"Strengthens the muhurta",SRC.lg);
  const malG=MALEFICS.filter(p=>[3,6,11].includes(H[p]));if(malG.length)add("Lagna","Malefics in 3/6/11",malG.join(", "),Math.min(2,malG.length),"Well placed malefics",SRC.lg);
+ if(act.dispute){const src=SRC.vd,lp=p=>{const h=H[p],d=dignityIn(p,Math.floor(S[p]/30));let v=[1,4,7,10].includes(h)?1.2:[5,9].includes(h)?1:h===11?1:[3,6].includes(h)?(MALEFICS.includes(p)?.7:-.2):h===2?.2:-1.2;v+=/Exalted/.test(d)?1.5:/Own|Moolatrikona/.test(d)?1.1:/Debilitated/.test(d)?-1.5:/Enemy/.test(d)?-.5:0;return {v,h,d};};
+  const L1=SIGN_LORD[lag],L7=SIGN_LORD[(lag+6)%12],L6=SIGN_LORD[(lag+5)%12],L10=SIGN_LORD[(lag+9)%12],L11=SIGN_LORD[(lag+10)%12],a1=lp(L1),a7=lp(L7),dd=a1.v-a7.v;
+  if(L1!==L7)add("Lagna","Lagna lord vs 7th lord",L1+" ("+a1.d+", h"+a1.h+") vs "+L7+" ("+a7.d+", h"+a7.h+")",dd>=1?3:dd>0?1.5:dd<=-1?-4:-1.5,dd>0?"You (lagna) stronger than the other side (7th)":"The other side (7th) is stronger – unfavourable for a dispute",src);
+  const a6=lp(L6);add("Lagna","6th lord (dispute / victory)",L6+" in house "+a6.h+" · "+a6.d,a6.v>=1?2:a6.v<=-1?-2:0,a6.v>=1?"6th lord strong – victory over the dispute":a6.v<=-1?"6th lord weak":"6th lord middling",src);
+  if(act.dispute==="reply"){const a10=lp(L10),a11=lp(L11);add("Lagna","10th lord (authority)",L10+" in house "+a10.h+" · "+a10.d,a10.v>=1?2:a10.v<=-1?-2:0,"Strong 10th lord – the authority receives the reply favourably",src);
+   add("Lagna","11th lord (outcome)",L11+" in house "+a11.h+" · "+a11.d,a11.v>=1?1.5:a11.v<=-1?-1.5:0,"11th lord – gain / successful outcome",src);
+   const m7=MALEFICS.filter(p=>H[p]===7);if(m7.length)add("Lagna","Malefic in 7th",m7.join(", "),-2,"An aggressive 7th makes the other side combative",src);}
+  else{const mg=MALEFICS.filter(p=>[3,6,11].includes(H[p]));if(mg.length)add("Lagna","Upachaya malefics (contest)",mg.join(", "),Math.min(3,mg.length*1.5),"Malefics in 3/6/11 give the strength to overcome opponents",src);
+   if(H.Mars&&[1,10].includes(H.Mars))add("Lagna","Mars in 1st / 10th",H.Mars+"",1.5,"Mars in the lagna or 10th gives fighting strength",src);}
+  if(D&&D.rise!=null){const nx=ctx.days.find(d=>d.rise!=null&&d.rise>D.rise),day=D.set!=null&&t<D.set,len=day?(D.set-D.rise)/12:nx&&D.set!=null?(nx.rise-D.set)/12:null;
+   if(len){const n=Math.floor((t-(day?D.rise:D.set))/len)+(day?0:12),CHD=["Sun","Venus","Mercury","Moon","Saturn","Jupiter","Mars"],VL=["Sun","Moon","Mars","Mercury","Jupiter","Venus","Saturn"],hl=CHD[(CHD.indexOf(VL[vara])+n)%7];
+    const good=act.dispute==="reply"?["Jupiter","Sun","Mercury"]:["Mars","Sun"],ok=act.dispute==="reply"?["Moon","Venus"]:["Saturn","Jupiter"];
+    add("Time","Hora",hl+" hora",good.includes(hl)?2:ok.includes(hl)?0.5:-1,good.includes(hl)?(act.dispute==="reply"?"Jupiter (justice), Sun (government) or Mercury (documents) hora":"Mars or Sun hora for a contest"):"Hora not preferred for this act",src);}}}
  const mal1=["Mars","Saturn","Rahu","Ketu"].filter(p=>[1,4,5,9,10].includes(H[p]));if(mal1.length)add("Lagna","Malefics in kendra/kona",mal1.map(p=>p+" "+H[p]).join(", "),-mal1.length,"Malefics in angles or trines weaken",SRC.lg);
  const ll=SIGN_LORD[lag],llh=H[ll],lld=dignityIn(ll,Math.floor(S[ll]/30));{let p=[6,8,12].includes(llh)?-2:[1,4,5,7,9,10].includes(llh)?1.5:llh===11?1:0;p+=/Exalted|Own|Moolatrikona/.test(lld)?1:/Debilitated/.test(lld)?-1.5:0;if(p)add("Lagna","Lagna lord placement",ll+" in house "+llh+" · "+lld,p,p>0?"Lagnesh strong / well placed":"Lagnesh weak or in a dusthana",SRC.lg);}
  const g=Math.floor(S.Lagna/PADA),nav=g%12;if(nav===lag) add("Lagna","Vargottama lagna",ln,1,"Lagna in its own navamsa",SRC.lg);
@@ -1652,6 +1671,10 @@ function rulebook(act){const aS=SRC[ACT_SRC[act.id]||"nk"],harsh=!!act.harsh,har
  if(act.sunSigns) r+=row("Sun not in a dual sign","Gemini, Virgo, Sagittarius, Pisces rejected",SRC.va,"strict");
  if(act.door) r+=row("Door-facing tithi","East–Purna, South–Nanda, West–Bhadra, North–Jaya",SRC.gp,"w"),r+=row("Vama Ravi","Sun on the left when entering",SRC.gp,"w");
  if(act.travel) r+=row("Dik-shool and Nakshatra-shool","Barred directions",SRC.ya,"strict"),r+=row("Chandra vasa / Panchak south","Moon in front or right; no southward travel in Panchak",SRC.ya,"w");
+ if(act.dispute){r+=row("Lagna lord vs 7th lord","Lagna (you) should be stronger than the 7th (the other side)",SRC.vd,"w");r+=row("6th lord","Strong 6th lord gives victory in the dispute",SRC.vd,"w");
+  if(act.dispute==="reply")r+=row("10th and 11th lords","Strong 10th (authority) and 11th (outcome); no malefic in the 7th",SRC.vd,"w"),r+=row("Hora","Jupiter, Sun or Mercury hora",SRC.vd,"w");
+  else r+=row("Upachaya malefics","Malefics in 3/6/11, Mars in 1st or 10th",SRC.vd,"w"),r+=row("Hora","Mars or Sun hora",SRC.vd,"w");
+  r+=row("Before the muhurta","Check your running dasha (6th/10th/11th lords – K. N. Rao) and the 3rd and 6th from your Arudha Lagna (Jaimini). Never miss a statutory deadline for a muhurta.",SRC.vd,"w");}
  if(act.id==="vivaha") r+=row("Lagna for marriage","No papa-kartari, Venus not in the 6th, no malefic in the 7th",SRC.vv,"strict");
  if(act.noJanma) r+=row("Janma nakshatra","Own birth star rejected",aS,"strict");
  if(act.ssyEx) r+=row("Siddhi-yoga exception",VARA[act.ssyEx[0]].split(" ")[0]+" + "+NAK[act.ssyEx[1]].n+" is rejected for this act",aS,"w");
@@ -2676,8 +2699,8 @@ function jyPDF(b,t,x){if(!t)return;x=x||{per:SP.per||{mode:"skip"},place:SP.plac
  const ot=document.title;document.title="Muhurta_"+act.id+"_"+T(t).slice(0,10).replace(/-/g,"")+"_"+Tm(t).replace(":","");setTimeout(()=>{window.print();setTimeout(()=>{document.title=ot;if(!matchMedia("print").matches)done();},1500);},60);}
 
 /* ---------- SIMPLE MUHURTA ---------- */
-const SA_ICON={samanya:"✨",vivaha:"💍",griha:"🏠",arambha:"🧱",vyapara:"🏪",seva:"💼",vahana:"🚗",kraya:"🛒",vikraya:"🤝",yatra:"✈️",vidya:"📚",namakarana:"👶",anna:"🍚",chuda:"✂️",karna:"💎",upanayana:"🧵",aushadha:"💊",shubh:"🪔"};
-const SA_PLAIN={samanya:"General good time (no specific task)",vivaha:"Wedding",griha:"House-warming (griha pravesh)",arambha:"Bhoomi pujan / start construction",vyapara:"Open a shop or business",seva:"Join a new job",vahana:"Buy a vehicle",kraya:"Buy property or costly items",vikraya:"Sell property or goods",yatra:"Start a journey",vidya:"Start studies / admission",namakarana:"Naming ceremony",anna:"Baby's first rice (annaprashan)",chuda:"Mundan (first haircut)",karna:"Ear piercing",upanayana:"Janeu / sacred thread",aushadha:"Start a treatment",shubh:"Any other good work"};
+const SA_ICON={samanya:"✨",vivaha:"💍",griha:"🏠",arambha:"🧱",vyapara:"🏪",seva:"💼",vahana:"🚗",kraya:"🛒",vikraya:"🤝",yatra:"✈️",vidya:"📚",namakarana:"👶",anna:"🍚",chuda:"✂️",karna:"💎",upanayana:"🧵",aushadha:"💊",vivadaReply:"📜",shatruVijaya:"⚖️",shubh:"🪔"};
+const SA_PLAIN={samanya:"General good time (no specific task)",vivaha:"Wedding",griha:"House-warming (griha pravesh)",arambha:"Bhoomi pujan / start construction",vyapara:"Open a shop or business",seva:"Join a new job",vahana:"Buy a vehicle",kraya:"Buy property or costly items",vikraya:"Sell property or goods",yatra:"Start a journey",vidya:"Start studies / admission",namakarana:"Naming ceremony",anna:"Baby's first rice (annaprashan)",chuda:"Mundan (first haircut)",karna:"Ear piercing",upanayana:"Janeu / sacred thread",aushadha:"Start a treatment",vivadaReply:"Reply to a legal / tax notice",shatruVijaya:"Contest a court case",shubh:"Any other good work"};
 let SP={act:"samanya",day:null,flt:[true,true,true,true,true]};
 function spInit(){$("#saActs").innerHTML=ACTS.map(a=>`<button type="button" class="sact${a.id===SP.act?" on":""}" data-id="${a.id}"><span>${SA_ICON[a.id]||"🪔"}</span>${esc(SA_PLAIN[a.id]||a.name)}</button>`).join("");
  $$(".sact").forEach(b=>b.addEventListener("click",()=>{SP.act=b.dataset.id;$$(".sact").forEach(x=>x.classList.toggle("on",x===b));spActUI();}));
