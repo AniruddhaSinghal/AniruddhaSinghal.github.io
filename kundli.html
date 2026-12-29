@@ -1,12 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
- <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-T94JR7GK"></script>
-<script>
-  window.dataLayer = window.dataLayer || [];
-  function gtag(){dataLayer.push(arguments);}
-  gtag('js', new Date());
-</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Nakshatra Pada · Vedic Kundli, Milan & Muhurta Suite</title>
@@ -425,6 +419,7 @@ details.v8old>summary{cursor:pointer}.v8rules p,.v8rules li{font-size:13.5px}
  <div class="card sintro"><h2>🙂 Find a good muhurta – simple</h2><p>Answer four questions. Every minute of the month is checked against the classical <b>Muhurta Chintamani</b> rules, down to the rising navamsa. Good, neutral and bad times are all shown, so you also know when <b>not</b> to start. Any time can be downloaded as a PDF for your Jyotish to verify.</p></div>
  <div class="card"><h2><span class="sn">1</span> What are you planning?</h2><div id="saActs" class="sacts"></div><p class="hint" id="saBasis"></p>
   <div class="form"><label id="saDoorW" hidden>Which way does the main door face?<select id="saDoor"><option>East</option><option>North</option><option>West</option><option>South</option></select></label>
+  <label id="saMktW" hidden>Which stock exchange?<select id="saMkt"></select></label>
   <label id="saDirW" hidden>Which direction are you travelling?<select id="saDir"><option>East</option><option>North</option><option>West</option><option>South</option></select></label></div></div>
  <div class="card"><h2><span class="sn">2</span> <span id="saPlaceQ">Where will it take place?</span></h2><div class="form"><label>Town or city<select id="saCity"></select></label></div>
   <div id="saOther" class="form" hidden><label>Latitude (N +)<input id="saLat" type="number" step="0.0001"></label><label>Longitude (E +)<input id="saLon" type="number" step="0.0001"></label><label>UTC offset (India 5.5)<input id="saTz" type="number" step="0.25" value="5.5"></label></div>
@@ -449,6 +444,7 @@ details.v8old>summary{cursor:pointer}.v8rules p,.v8rules li{font-size:13.5px}
    <label id="mActWrap">Act<select id="mAct"></select></label>
    <label id="mNatWrap" hidden>Nature of the work<select id="mNature"></select></label>
    <label id="mDoorWrap" hidden>Main door of the house faces<select id="mDoor"><option>East</option><option>South</option><option>West</option><option>North</option></select></label>
+   <label id="mMktWrap" hidden>Stock exchange<select id="mMkt"></select></label>
    <label id="mDirWrap" hidden>Direction of travel<select id="mDir"><option>East</option><option>South</option><option>West</option><option>North</option></select></label>
    <label>Month<span class="row"><button type="button" class="btn ghost" id="mPrev" aria-label="Previous month">◀</button><input id="mMonth" type="month" style="flex:1"><button type="button" class="btn ghost" id="mNext" aria-label="Next month">▶</button></span></label>
   </div>
@@ -687,6 +683,7 @@ const CITY_W=[
 (function rebuildCities(){const sortN=(a,b)=>a[0].localeCompare(b[0],"en",{sensitivity:"base"});
  const IN=CITY_IN.slice().sort(sortN).map(c=>[c[0]+", IN",c[1],c[2],5.5,""]),W=CITY_W.slice().sort(sortN);
  CITIES.length=0;IN.forEach(c=>CITIES.push(c));W.forEach(c=>CITIES.push(c));CITIES.nIndia=IN.length;})();
+(function loadExtraPlaces(){CITIES.nBase=CITIES.length;try{const x=JSON.parse(localStorage.getItem("kundliPlaces")||"[]");x.forEach(c=>{if(Array.isArray(c)&&c.length>=5&&!CITIES.some(z=>z[0]===c[0]))CITIES.push(c.slice(0,6));});}catch(_){}})();
 function cityOptions(){const opt=(c,i)=>`<option value="${i}">${esc(c[0])}</option>`;
  return '<option value="">— type coordinates below —</option><optgroup label="🇮🇳 India (A–Z)">'+CITIES.slice(0,CITIES.nIndia).map((c,i)=>opt(c,i)).join("")+'</optgroup><optgroup label="🌍 World (A–Z)">'+CITIES.slice(CITIES.nIndia).map((c,i)=>opt(c,i+CITIES.nIndia)).join("")+"</optgroup>";}
 function cityByName(n){if(!n)return -1;const q=String(n).toLowerCase();let i=CITIES.findIndex(c=>c[0].toLowerCase()===q);if(i<0)i=CITIES.findIndex(c=>c[0].toLowerCase().startsWith(q.split(",")[0].trim()));if(i<0){const alias={"allahabad":"Prayagraj","new delhi":"New Delhi","delhi":"New Delhi","bombay":"Mumbai","calcutta":"Kolkata","madras":"Chennai","bangalore":"Bengaluru","gurgaon":"Gurugram","mysore":"Mysuru","mangalore":"Mangaluru","trivandrum":"Thiruvananthapuram","baroda":"Vadodara","benares":"Varanasi","kashi":"Varanasi","cochin":"Kochi","porbandar":"Porbandar"}[q.split(",")[0].trim()];if(alias)i=CITIES.findIndex(c=>c[0].startsWith(alias));}return i;}
@@ -956,6 +953,9 @@ const ACTS=[
  {id:"shatruVijaya",name:"Shatru-vijaya – contesting litigation, counter-claim",hi:"शत्रु विजय / मुकदमा",dispute:"contest",harsh:true,best:[...NK.tikshna,...NK.ugra],ok:NK.mishra,bad:[...NK.mridu,...NK.dhruva],
   tGood:[3,8,13,4,9,14],tBad:[30],vGood:[2,0,6],vOk:[4],vBad:[1,5],lagna:"any",eighth:1,panAvoid:["Mrityu"],
   basis:"Acts against an opponent (filing or contesting a case, counter-claim): Tikshna and Ugra nakshatras, which Muhurta Chintamani allots to acts against enemies; Jaya tithis (3, 8, 13) best, Rikta (4, 9, 14) acceptable; Tuesday, Sunday or Saturday; Mars or Sun hora; lagna lord stronger than the 7th lord (opponent); malefics in 3, 6, 11; 6th lord strong; 8th empty. Mridu and Dhruva stars favour the other side settling in. A statutory deadline always comes first."},
+ {id:"nivesha",name:"Nivesha – invest in shares / stock market, start SIP",hi:"निवेश / शेयर",invest:true,best:[...NK.kshipra,...NK.mridu,...NK.chara],ok:NK.dhruva,bad:HARSH,
+  tGood:[2,3,5,7,10,11,12,13,15],tBad:[4,9,14,30],vGood:[3,4,5],vOk:[0,1],vBad:[2,6],lagna:"fixed",lagnaOk:"dual",eighth:1,panAvoid:["Mrityu","Chora"],
+  basis:"Putting money out to grow (dravya-prayoga / kraya): Kshipra (Ashwini, Pushya, Hasta), Mridu (Mrigashira, Chitra, Anuradha, Revati) and Chara (Punarvasu, Swati, Shravana, Dhanishta, Shatabhisha) nakshatras; Dhruva stars acceptable for long holding. Avoid Rikta tithis and Amavasya, and – per the money-lending rule of Muhurta Chintamani – Tuesday, Sankranti day, Vriddhi yoga and Hasta on Sunday. Wednesday (Mercury – trade), Thursday (Jupiter – wealth) and Friday (Venus – Lakshmi) preferred; Jupiter, Mercury or Venus hora; Shukla paksha; fixed lagna; 2nd and 11th lords strong, 8th empty, no malefic in the 2nd or 12th. Only windows while the chosen exchange is open are rated good. Timing tradition only – not financial advice."},
  {id:"shubh",name:"General shubh karya (any auspicious start)",hi:"शुभ कार्य",best:SOFT,ok:NK.mishra,bad:HARSH,tGood:[2,3,5,7,10,11,12,13,15],tBad:[4,9,14,30],vGood:[1,3,4,5],vBad:[2],lagna:"fixed",lagnaOk:"dual",asta:1,eighth:1,panAvoid:["Mrityu","Agni","Raja","Chora","Roga"],
   basis:"General rules common to all auspicious works (Shubhashubha prakarana)."}];
 function natureAct(c){const harsh=c==="ugra"||c==="tikshna";
@@ -1030,11 +1030,17 @@ function breakpoints(ctx){
  for(const d of ctx.days){add(d.mid);if(d.rise==null||d.set==null)continue;add(d.rise);add(d.set);
   const L8=(d.set-d.rise)/8,mu=(d.set-d.rise)/15;for(let k=1;k<8;k++)add(d.rise+k*L8);for(let k=1;k<15;k++)add(d.rise+k*mu);
   if(d.nextRise){const nm=(d.nextRise-d.set)/15;for(let k=1;k<15;k++)add(d.set+k*nm);}}
+ if(ctx.act&&(ctx.act.dispute||ctx.act.invest))for(const d of ctx.days){if(d.rise==null||d.set==null)continue;const hl=(d.set-d.rise)/12;for(let k=1;k<12;k++)add(d.rise+k*hl);if(d.nextRise){const nl=(d.nextRise-d.set)/12;for(let k=1;k<12;k++)add(d.set+k*nl);}}
+ if(ctx.act&&ctx.act.invest){const M=MKT[(ctx.opt&&ctx.opt.mkt)||"NSE"];if(M&&M.o!=null)for(let j=Math.floor(ctx.jd0)-1;j<=ctx.jd1+1;j++){const o=mktOff(M,j+0.5);add(j+0.5+(M.o-o)/24);add(j+0.5+(M.c-o)/24);add(j-0.5+(M.o-o)/24);add(j-0.5+(M.c-o)/24);}}
  return [ctx.jd0,...[...bp].sort((a,b)=>a-b),ctx.jd1];}
+const MKT={NSE:{n:"NSE / BSE (India) 09:15–15:30 IST",tz:5.5,rule:"",o:9.25,c:15.5},STO:{n:"Nasdaq Stockholm 09:00–17:30 CET",tz:1,rule:"EU",o:9,c:17.5},LSE:{n:"London 08:00–16:30",tz:0,rule:"EU",o:8,c:16.5},NYSE:{n:"NYSE / Nasdaq (US) 09:30–16:00 ET",tz:-5,rule:"US",o:9.5,c:16},ANY:{n:"Any time (order / SIP set in advance)",o:null}};
+["saMkt","mMkt"].forEach(id=>{const e=document.getElementById(id);if(e&&!e.options.length)e.innerHTML=Object.keys(MKT).map(k=>`<option value="${k}">${MKT[k].n}</option>`).join("");});
+function mktOff(M,jd){return M.tz+(M.rule&&dstOn(M.rule,jd)?1:0);}
+function mktState(M,t){if(!M||M.o==null)return null;const off=mktOff(M,t),x=t+0.5+off/24,day=Math.floor(x),h=(x-day)*24,wd=(day+1)%7;return {open:wd>0&&wd<6&&h>=M.o&&h<M.c,wd,h};}
 
 /* ---------- evaluation at a moment ---------- */
-const SRC={sh:"MC · Shubhashubha prakarana",nk:"MC · Nakshatra prakarana",sk:"MC · Sankranti prakarana",go:"MC · Gochara prakarana",sm:"MC · Samskara prakarana",vv:"MC · Vivaha prakarana",ya:"MC · Yatra prakarana",va:"MC · Vastu prakarana",gp:"MC · Griha-pravesha prakarana",lg:"MC · Lagna-shuddhi (in each prakarana)",pop:"Popular / regional practice (not core MC)",raman:"B. V. Raman, Muhurtha (panchaka)",vd:"MC · Nakshatra prakarana (sanjna) + Kalaprakashika · Prashna Marga (6/7/10/11) · Jaimini"};
-const ACT_SRC={vivaha:"vv",griha:"gp",arambha:"va",yatra:"ya",namakarana:"sm",anna:"sm",chuda:"sm",karna:"sm",upanayana:"sm",vidya:"sm",vyapara:"nk",seva:"nk",vahana:"nk",kraya:"nk",vikraya:"nk",aushadha:"nk",shubh:"sh",vivadaReply:"vd",shatruVijaya:"vd"};
+const SRC={nv:"MC · Nakshatra prakarana (dravya-prayoga, kraya) + popular hora / market practice",sh:"MC · Shubhashubha prakarana",nk:"MC · Nakshatra prakarana",sk:"MC · Sankranti prakarana",go:"MC · Gochara prakarana",sm:"MC · Samskara prakarana",vv:"MC · Vivaha prakarana",ya:"MC · Yatra prakarana",va:"MC · Vastu prakarana",gp:"MC · Griha-pravesha prakarana",lg:"MC · Lagna-shuddhi (in each prakarana)",pop:"Popular / regional practice (not core MC)",raman:"B. V. Raman, Muhurtha (panchaka)",vd:"MC · Nakshatra prakarana (sanjna) + Kalaprakashika · Prashna Marga (6/7/10/11) · Jaimini"};
+const ACT_SRC={vivaha:"vv",griha:"gp",arambha:"va",yatra:"ya",namakarana:"sm",anna:"sm",chuda:"sm",karna:"sm",upanayana:"sm",vidya:"sm",vyapara:"nk",seva:"nk",vahana:"nk",kraya:"nk",vikraya:"nk",aushadha:"nk",shubh:"sh",vivadaReply:"vd",shatruVijaya:"vd",nivesha:"nv"};
 const KRAKACHA=[12,11,10,9,8,7,6];            // tithi (1–15) that makes Krakacha with Sun..Sat (vara no. + tithi = 13)
 const SAMVARTAKA={0:7,3:1};                     // Sunday Saptami, Wednesday Pratipada
 const YAMAGHANTA=[9,15,5,18,2,3,12];            // nakshatra index with Sun..Sat
@@ -1153,6 +1159,22 @@ function evalAt(t,ctx,act,opt){
    if(len){const n=Math.floor((t-(day?D.rise:D.set))/len)+(day?0:12),CHD=["Sun","Venus","Mercury","Moon","Saturn","Jupiter","Mars"],VL=["Sun","Moon","Mars","Mercury","Jupiter","Venus","Saturn"],hl=CHD[(CHD.indexOf(VL[vara])+n)%7];
     const good=act.dispute==="reply"?["Jupiter","Sun","Mercury"]:["Mars","Sun"],ok=act.dispute==="reply"?["Moon","Venus"]:["Saturn","Jupiter"];
     add("Time","Hora",hl+" hora",good.includes(hl)?2:ok.includes(hl)?0.5:-1,good.includes(hl)?(act.dispute==="reply"?"Jupiter (justice), Sun (government) or Mercury (documents) hora":"Mars or Sun hora for a contest"):"Hora not preferred for this act",src);}}}
+ if(act.invest){const src=SRC.nv,lp=p=>{const h=H[p],d=dignityIn(p,Math.floor(S[p]/30));let v=[1,4,7,10].includes(h)?1.2:[5,9].includes(h)?1:h===11?1.2:h===2?.6:[6,8,12].includes(h)?-1.2:0;v+=/Exalted/.test(d)?1.5:/Own|Moolatrikona/.test(d)?1.1:/Debilitated/.test(d)?-1.5:/Enemy/.test(d)?-.5:0;return {v,h,d};};
+  const L2=SIGN_LORD[(lag+1)%12],L11=SIGN_LORD[(lag+10)%12],a2=lp(L2),a11=lp(L11);
+  add("Lagna","2nd lord (wealth)",L2+" in house "+a2.h+" · "+a2.d,a2.v>=1?2:a2.v<=-1?-2:0,a2.v>=1?"Strong 2nd lord – capital is preserved and grows":a2.v<=-1?"Weak 2nd lord – capital at risk":"2nd lord middling",src);
+  add("Lagna","11th lord (gains)",L11+" in house "+a11.h+" · "+a11.d,a11.v>=1?2:a11.v<=-1?-2:0,a11.v>=1?"Strong 11th lord – gains":a11.v<=-1?"Weak 11th lord – gains doubtful":"11th lord middling",src);
+  const b211=["Jupiter","Venus","Mercury"].filter(p=>[2,11].includes(H[p]));if(b211.length)add("Lagna","Benefics in 2nd / 11th",b211.map(p=>p+" "+H[p]).join(", "),Math.min(2.5,b211.length*1.2),"Benefics in the houses of wealth and gain",src);
+  const m212=["Saturn","Mars","Rahu","Ketu"].filter(p=>[2,12].includes(H[p]));if(m212.length)add("Lagna","Malefic in 2nd / 12th",m212.map(p=>p+" "+H[p]).join(", "),-1.5*m212.length,"Malefic in the 2nd (capital) or 12th (loss)",src);
+  const aj=lp("Jupiter");add("Lagna","Jupiter (karaka of wealth)","house "+aj.h+" · "+aj.d,aj.v>=1?1.5:aj.v<=-1?-1.5:0,"Jupiter's strength in the muhurta chart",src);
+  add("Time","Paksha",shukla?"Shukla":"Krishna",shukla?1:-0.5,shukla?"Waxing Moon – growth":"Waning Moon – weaker for starting growth",src);
+  if(vara===2)add("Time","Tuesday (money given out)",vn,-3,"Muhurta Chintamani: money given on Tuesday does not come back",src);
+  if(yi===10)add("Time","Vriddhi yoga (money given out)","Vriddhi",-3,"Muhurta Chintamani forbids giving money in Vriddhi yoga",src);
+  if(vara===0&&moonI===12)add("Time","Hasta on Sunday (money given out)","Sunday + Hasta",-4,"Muhurta Chintamani forbids giving money on Sunday with Hasta",src);
+  const sk=(ctx.ssign||[]).some(e=>Math.abs(e.t-t)<0.5);if(sk)add("Time","Sankranti (money given out)","Sun changes sign today",-3,"Muhurta Chintamani forbids giving money on Sankranti",src);
+  const MK=MKT[(opt&&opt.mkt)||"NSE"],ms=mktState(MK,t);if(ms){strict("General","Time","Exchange open (stock market)",!ms.open,ms.open?"open":"closed","Exchange must be open: "+MK.n+" (weekends excluded; exchange holidays are not known to the app – choose 'Any time' for SIP or pre-set orders)",src);if(ms.open)add("Time","Exchange open",MK.n,1,"Order executes inside the session",src);}
+  if(D&&D.rise!=null){const nx=ctx.days.find(d=>d.rise!=null&&d.rise>D.rise),day=D.set!=null&&t<D.set,len=day?(D.set-D.rise)/12:nx&&D.set!=null?(nx.rise-D.set)/12:null;
+   if(len){const n=Math.floor((t-(day?D.rise:D.set))/len)+(day?0:12),CHD=["Sun","Venus","Mercury","Moon","Saturn","Jupiter","Mars"],VL=["Sun","Moon","Mars","Mercury","Jupiter","Venus","Saturn"],hl=CHD[(CHD.indexOf(VL[vara])+n)%7];
+    add("Time","Hora",hl+" hora",["Jupiter","Mercury","Venus"].includes(hl)?2:hl==="Moon"?0.5:hl==="Sun"?0:-1.5,["Jupiter","Mercury","Venus"].includes(hl)?"Jupiter (long-term wealth), Mercury (trade) or Venus (Lakshmi) hora":hl==="Mars"||hl==="Saturn"?"Mars / Saturn hora – impulsive or blocked money":"Neutral hora",src);}}}
  const mal1=["Mars","Saturn","Rahu","Ketu"].filter(p=>[1,4,5,9,10].includes(H[p]));if(mal1.length)add("Lagna","Malefics in kendra/kona",mal1.map(p=>p+" "+H[p]).join(", "),-mal1.length,"Malefics in angles or trines weaken",SRC.lg);
  const ll=SIGN_LORD[lag],llh=H[ll],lld=dignityIn(ll,Math.floor(S[ll]/30));{let p=[6,8,12].includes(llh)?-2:[1,4,5,7,9,10].includes(llh)?1.5:llh===11?1:0;p+=/Exalted|Own|Moolatrikona/.test(lld)?1:/Debilitated/.test(lld)?-1.5:0;if(p)add("Lagna","Lagna lord placement",ll+" in house "+llh+" · "+lld,p,p>0?"Lagnesh strong / well placed":"Lagnesh weak or in a dusthana",SRC.lg);}
  const g=Math.floor(S.Lagna/PADA),nav=g%12;if(nav===lag) add("Lagna","Vargottama lagna",ln,1,"Lagna in its own navamsa",SRC.lg);
@@ -1204,7 +1226,7 @@ function evalAt(t,ctx,act,opt){
 
 /* ---------- scan a month ---------- */
 function scanMonth(Y,M,P,act,opt){
- const ctx=buildCtx(Y,M,P),bp=breakpoints(ctx),wins=[];
+ const ctx=buildCtx(Y,M,P);ctx.act=act;ctx.opt=opt||{};const bp=breakpoints(ctx),wins=[];
  for(let i=0;i<bp.length-1;i++){const a=bp[i],b=bp[i+1];if(b-a<1e-6)continue;const r=evalAt((a+b)/2,ctx,act,opt);
   const sig=r.rating+"|"+r.F.map(f=>f.name+":"+f.val+":"+f.pts).join(";");const cd=civilDay(ctx,(a+b)/2);
   const last=wins[wins.length-1];if(last&&last.sig===sig&&last.day===cd&&Math.abs(last.b-a)<1e-6){last.b=b;continue;}
@@ -1681,6 +1703,9 @@ function rulebook(act){const aS=SRC[ACT_SRC[act.id]||"nk"],harsh=!!act.harsh,har
   if(act.dispute==="reply")r+=row("10th and 11th lords","Strong 10th (authority) and 11th (outcome); no malefic in the 7th",SRC.vd,"w"),r+=row("Hora","Jupiter, Sun or Mercury hora",SRC.vd,"w");
   else r+=row("Upachaya malefics","Malefics in 3/6/11, Mars in 1st or 10th",SRC.vd,"w"),r+=row("Hora","Mars or Sun hora",SRC.vd,"w");
   r+=row("Before the muhurta","Check your running dasha (6th/10th/11th lords – K. N. Rao) and the 3rd and 6th from your Arudha Lagna (Jaimini). Never miss a statutory deadline for a muhurta.",SRC.vd,"w");}
+ if(act.invest){r+=row("Money-giving prohibitions","No Tuesday, Sankranti day, Vriddhi yoga, or Hasta on Sunday",SRC.nv,"w");r+=row("Wealth houses","2nd and 11th lords strong, benefics in 2nd / 11th, no malefic in 2nd / 12th, Jupiter strong, 8th empty",SRC.nv,"w");
+  r+=row("Hora and paksha","Jupiter, Mercury or Venus hora; Shukla paksha preferred",SRC.nv,"w");r+=row("Exchange session","Only times while the chosen exchange is open score well (holidays are not known to the app)",SRC.nv,"w");
+  r+=row("Before the muhurta","Muhurta only times the start. Check the running dasha (2nd / 11th lords, Jupiter) and do normal financial research – no timing rule removes market risk.",SRC.nv,"w");}
  if(act.id==="vivaha") r+=row("Lagna for marriage","No papa-kartari, Venus not in the 6th, no malefic in the 7th",SRC.vv,"strict");
  if(act.noJanma) r+=row("Janma nakshatra","Own birth star rejected",aS,"strict");
  if(act.ssyEx) r+=row("Siddhi-yoga exception",VARA[act.ssyEx[0]].split(" ")[0]+" + "+NAK[act.ssyEx[1]].n+" is rejected for this act",aS,"w");
@@ -1727,7 +1752,7 @@ function mApplyCity(){const i=$("#mCity").value;if(i==="")return;const c=CITIES[
 function mShift(k){const [y,m]=$("#mMonth").value.split("-").map(Number);const d=new Date(y,m-1+k,1);$("#mMonth").value=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0");if(MS)mRun();}
 function mAct(){const mode=$("input[name=mMode]:checked").value;return mode==="act"?ACTS.find(a=>a.id===$("#mAct").value):natureAct($("#mNature").value);}
 function mModeUI(){const mode=$("input[name=mMode]:checked").value;$("#mActWrap").hidden=mode!=="act";$("#mNatWrap").hidden=mode==="act";const a=mAct();
- $("#mDoorWrap").hidden=!a.door;$("#mDirWrap").hidden=!a.travel;$("#mPlaceLbl").textContent=PLACE_LABEL[a.id]||"Place where the act will happen";$("#mBasis").textContent=a.basis;$("#mRules").innerHTML=rulebook(a);stackify($("#mRules table"));}
+ $("#mDoorWrap").hidden=!a.door;$("#mDirWrap").hidden=!a.travel;$("#mMktWrap").hidden=!a.invest;$("#mPlaceLbl").textContent=PLACE_LABEL[a.id]||"Place where the act will happen";$("#mBasis").textContent=a.basis;$("#mRules").innerHTML=rulebook(a);stackify($("#mRules table"));}
 function mPerson(){const box=$("#mPerson");if(!CH){box.innerHTML=`<b>No birth chart yet.</b> Personal checks (Tara bala, Chandra bala, Janma-lagna, Guru bala) need it. <button type="button" class="btn ghost" id="mGoK">Enter birth details in ① Kundli</button>`;$("#mGoK").addEventListener("click",()=>showTab("pKundli"));return;}
  box.innerHTML=`<b>Person:</b> ${esc(CH.inp.name||"(no name)")} · Janma nakshatra <b>${NAK[CH.moonI].n} ${CH.G.Moon.p}</b> · Rashi <b>${SIGNS[CH.moonSign]}</b> · Lagna <b>${SIGNS[CH.lagSign]}</b> <label class="hint"><input type="checkbox" id="mUseCH" checked> use for personal checks</label>`;}
 const mOff=jd=>MS?MS.res.ctx.off(jd):0;
@@ -1737,7 +1762,7 @@ function mRun(){const msg=$("#mMsg");msg.textContent="";
  if(!(lat>=-66&&lat<=66)||!(lon>=-180&&lon<=180)||!(tz>=-12&&tz<=14)){msg.textContent="Check latitude (−66…66), longitude (−180…180) and UTC offset (−12…14).";return;}
  const mv=$("#mMonth").value;if(!mv){msg.textContent="Choose a month.";return;}const [Y,M]=mv.split("-").map(Number);if(Y<100||Y>9999){msg.textContent="Enter a year between 100 and 9999.";return;}
  const act=mAct();const useCH=CH&&(!$("#mUseCH")||$("#mUseCH").checked);
- const P={lat,lon,tz,rule:$("#mRule").value,node:$("#node").value};const opt={CH:useCH?CH:null,kalam:$("#mKalam").checked,door:$("#mDoor").value,dir:$("#mDir").value};
+ const P={lat,lon,tz,rule:$("#mRule").value,node:$("#node").value};const opt={CH:useCH?CH:null,kalam:$("#mKalam").checked,door:$("#mDoor").value,dir:$("#mDir").value,mkt:($("#mMkt")||{}).value||"NSE"};
  $("#mStatus").textContent="Computing every change of tithi, nakshatra, yoga, karana, lagna and time-segment for the month…";
  setTimeout(()=>{const t0=performance.now();const res=scanMonth(Y,M,P,act,opt);MS={res,P,act,opt,Y,M,dayFilter:null,blocks:mBlocks(res)};
   $("#mStatus").textContent=`Done in ${Math.round(performance.now()-t0)} ms · ${res.wins.length} rule-segments → ${MS.blocks.length} time blocks.`+(opt.CH?"":" Personal checks are OFF.");
@@ -2480,7 +2505,7 @@ const GWALIOR=CITIES.findIndex(c=>c[0].startsWith("Gwalior"));
 function localDate(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
 function localTime(d){return [d.getHours(),d.getMinutes(),d.getSeconds()].map(x=>String(x).padStart(2,"0")).join(":");}
 const BIRTH_IDS=["bname","bdate","btime","city","lat","lon","tz","tzr","node","cstyle"];
-const MU_IDS=["mAct","mNature","mDoor","mDir","mCity","mLat","mLon","mTz","mRule","mKalam"];
+const MU_IDS=["mAct","mNature","mDoor","mDir","mMkt","mCity","mLat","mLon","mTz","mRule","mKalam"];
 function grab(ids){const o={};ids.forEach(id=>{const e=document.getElementById(id);if(e)o[id]=e.type==="checkbox"?e.checked:e.value;});return o;}
 function put(ids,o){ids.forEach(id=>{const e=document.getElementById(id);if(e&&o&&id in o){if(e.type==="checkbox")e.checked=!!o[id];else e.value=o[id];}});}
 function saveBirth(){const o=grab(BIRTH_IDS);o.cityDst=$("#city").dataset.dst||"";ckSet("nk_birth",o);ckSet("nk_lastcity",{city:o.city,lat:o.lat,lon:o.lon,tz:o.tz});}
@@ -2705,10 +2730,10 @@ function jyPDF(b,t,x){if(!t)return;x=x||{per:SP.per||{mode:"skip"},place:SP.plac
  const ot=document.title;document.title="Muhurta_"+act.id+"_"+T(t).slice(0,10).replace(/-/g,"")+"_"+Tm(t).replace(":","");setTimeout(()=>{window.print();setTimeout(()=>{document.title=ot;if(!matchMedia("print").matches)done();},1500);},60);}
 
 /* ---------- SIMPLE MUHURTA ---------- */
-const SA_ICON={samanya:"✨",vivaha:"💍",griha:"🏠",arambha:"🧱",vyapara:"🏪",seva:"💼",vahana:"🚗",kraya:"🛒",vikraya:"🤝",yatra:"✈️",vidya:"📚",namakarana:"👶",anna:"🍚",chuda:"✂️",karna:"💎",upanayana:"🧵",aushadha:"💊",vivadaReply:"📜",shatruVijaya:"⚖️",shubh:"🪔"};
-const SA_PLAIN={samanya:"General good time (no specific task)",vivaha:"Wedding",griha:"House-warming (griha pravesh)",arambha:"Bhoomi pujan / start construction",vyapara:"Open a shop or business",seva:"Join a new job",vahana:"Buy a vehicle",kraya:"Buy property or costly items",vikraya:"Sell property or goods",yatra:"Start a journey",vidya:"Start studies / admission",namakarana:"Naming ceremony",anna:"Baby's first rice (annaprashan)",chuda:"Mundan (first haircut)",karna:"Ear piercing",upanayana:"Janeu / sacred thread",aushadha:"Start a treatment",vivadaReply:"Reply to a legal / tax notice",shatruVijaya:"Contest a court case",shubh:"Any other good work"};
+const SA_ICON={samanya:"✨",vivaha:"💍",griha:"🏠",arambha:"🧱",vyapara:"🏪",seva:"💼",vahana:"🚗",kraya:"🛒",vikraya:"🤝",yatra:"✈️",vidya:"📚",namakarana:"👶",anna:"🍚",chuda:"✂️",karna:"💎",upanayana:"🧵",aushadha:"💊",vivadaReply:"📜",shatruVijaya:"⚖️",nivesha:"📈",shubh:"🪔"};
+const SA_PLAIN={samanya:"General good time (no specific task)",vivaha:"Wedding",griha:"House-warming (griha pravesh)",arambha:"Bhoomi pujan / start construction",vyapara:"Open a shop or business",seva:"Join a new job",vahana:"Buy a vehicle",kraya:"Buy property or costly items",vikraya:"Sell property or goods",yatra:"Start a journey",vidya:"Start studies / admission",namakarana:"Naming ceremony",anna:"Baby's first rice (annaprashan)",chuda:"Mundan (first haircut)",karna:"Ear piercing",upanayana:"Janeu / sacred thread",aushadha:"Start a treatment",vivadaReply:"Reply to a legal / tax notice",shatruVijaya:"Contest a court case",shubh:"Any other good work",nivesha:"Invest in shares / start SIP"};
 let SP={act:"samanya",day:null,flt:[true,true,true,true,true]};
-function spInit(){$("#saActs").innerHTML=ACTS.map(a=>`<button type="button" class="sact${a.id===SP.act?" on":""}" data-id="${a.id}"><span>${SA_ICON[a.id]||"🪔"}</span>${esc(SA_PLAIN[a.id]||a.name)}</button>`).join("");
+function spInit(){["#saMkt","#mMkt"].forEach(id=>{const e=$(id);if(e&&!e.options.length)e.innerHTML=Object.keys(MKT).map(k=>`<option value="${k}">${esc(MKT[k].n)}</option>`).join("");});$("#saActs").innerHTML=ACTS.map(a=>`<button type="button" class="sact${a.id===SP.act?" on":""}" data-id="${a.id}"><span>${SA_ICON[a.id]||"🪔"}</span>${esc(SA_PLAIN[a.id]||a.name)}</button>`).join("");
  $$(".sact").forEach(b=>b.addEventListener("click",()=>{SP.act=b.dataset.id;$$(".sact").forEach(x=>x.classList.toggle("on",x===b));spActUI();}));
  $("#saCity").innerHTML=cityOptions().replace('<option value="">— type coordinates below —</option>','<option value="x">Other place – type latitude / longitude</option>');$("#saCity").value=String(GWALIOR);
  $("#sbCity").innerHTML=$("#saCity").innerHTML;$("#sbCity").value=String(GWALIOR);
@@ -2717,13 +2742,13 @@ function spInit(){$("#saActs").innerHTML=ACTS.map(a=>`<button type="button" clas
  $$("input[name=sbMode]").forEach(r=>r.addEventListener("change",spModeUI));
  const n=new Date();$("#saMonth").value=n.getFullYear()+"-"+String(n.getMonth()+1).padStart(2,"0");
  $("#saPrev").addEventListener("click",()=>spShift(-1));$("#saNext").addEventListener("click",()=>spShift(1));$("#saGo").addEventListener("click",spRun);$("#saNight").addEventListener("change",()=>MS&&!$("#saOut").hidden&&spRender());
- const sv=ckGet("nk_simple");if(sv){SP.act=ACTS.some(a=>a.id===sv.act)?sv.act:SP.act;["sbName","sbDate","sbTime","sbLat","sbLon","sbTz","saLat","saLon","saTz","saDoor","saDir","sbNak","sbPada"].forEach(id=>{if(sv[id]!=null&&$("#"+id))$("#"+id).value=sv[id];});
+ const sv=ckGet("nk_simple");if(sv){SP.act=ACTS.some(a=>a.id===sv.act)?sv.act:SP.act;["sbName","sbDate","sbTime","sbLat","sbLon","sbTz","saLat","saLon","saTz","saDoor","saDir","saMkt","sbNak","sbPada"].forEach(id=>{if(sv[id]!=null&&$("#"+id))$("#"+id).value=sv[id];});
   ["saCity","sbCity"].forEach(id=>{if(sv[id+"N"]){const i=cityByName(sv[id+"N"]);if(i>=0)$("#"+id).value=String(i);}else if(sv[id]==="x")$("#"+id).value="x";});$("#saOther").hidden=$("#saCity").value!=="x";$("#sbOther").hidden=$("#sbCity").value!=="x";
   const r=document.querySelector(`input[name=sbMode][value="${sv.mode}"]`);if(r)r.checked=true;$$(".sact").forEach(x=>x.classList.toggle("on",x.dataset.id===SP.act));}
  spActUI();spModeUI();spPersonNote();}
 function spPersonNote(){const l=$("#sbKundliL");if(!l)return;l.innerHTML=CH?`Use the kundli from Birth details: <b>${esc(CH.inp.name||"")}</b> (${NAK[CH.moonI].n} ${CH.G.Moon.p}, ${SIGNS[CH.moonSign]})`:"Use the kundli from Birth details (none generated yet)";if(CH&&!ckGet("nk_simple")){const r=document.querySelector("input[name=sbMode][value=kundli]");r.checked=true;spModeUI();}}
 const _ocr=window.onChartReady;window.onChartReady=function(){_ocr&&_ocr();spPersonNote();};
-function spActUI(){const a=ACTS.find(z=>z.id===SP.act);$("#saDoorW").hidden=!a.door;$("#saDirW").hidden=!a.travel;$("#saNight").checked=SP.act==="vivaha";$("#saBasis").textContent=a.basis;
+function spActUI(){const a=ACTS.find(z=>z.id===SP.act);$("#saDoorW").hidden=!a.door;$("#saDirW").hidden=!a.travel;$("#saMktW").hidden=!a.invest;$("#saNight").checked=SP.act==="vivaha";$("#saBasis").textContent=a.basis;
  $("#saPlaceQ").textContent={griha:"Where is the new house?",arambha:"Where is the plot?",vyapara:"Where is the shop / office?",seva:"Where is the workplace?",yatra:"Where will you start the journey from?",vivaha:"Where will the wedding take place?"}[SP.act]||"Where will it take place?";}
 function spModeUI(){const m=document.querySelector("input[name=sbMode]:checked").value;$("#sbFull").hidden=m!=="full";$("#sbNakW").hidden=m!=="nak";$("#sbSkipW").hidden=m!=="skip";$("#sbNameW").hidden=m==="kundli"||m==="skip";}
 function spShift(k){const [y,m]=$("#saMonth").value.split("-").map(Number);const d=new Date(y,m-1+k,1);$("#saMonth").value=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0");if(MS&&!$("#saOut").hidden)spRun();}
@@ -2739,11 +2764,11 @@ function spPerson(){const m=document.querySelector("input[name=sbMode]:checked")
  const pl=spPlace("#sbCity","#sbLat","#sbLon","#sbTz");if(!pl)return {err:"Check the birth place latitude / longitude / UTC offset."};
  const [y,mo,d]=ds.split("-").map(Number),tp=ts.split(":").map(Number),h=(tp[0]||0)+(tp[1]||0)/60,o=spBirthOffset(y,mo,d,h,pl.tz,pl.rule);
  return {mode:"full",name:$("#sbName").value.trim(),C:computeChart({y,m:mo,d,hh:tp[0]||0,mi:tp[1]||0,ss:tp[2]||0,lat:pl.lat,lon:pl.lon,tz:o.off,dst:false,node:"mean",name:$("#sbName").value.trim()}),place:pl,clock:o,ds,ts};}
-function spSave(){const o={act:SP.act,mode:document.querySelector("input[name=sbMode]:checked").value};["sbName","sbDate","sbTime","sbLat","sbLon","sbTz","saLat","saLon","saTz","saDoor","saDir","sbNak","sbPada"].forEach(id=>{o[id]=$("#"+id).value;});
+function spSave(){const o={act:SP.act,mode:document.querySelector("input[name=sbMode]:checked").value};["sbName","sbDate","sbTime","sbLat","sbLon","sbTz","saLat","saLon","saTz","saDoor","saDir","saMkt","sbNak","sbPada"].forEach(id=>{o[id]=$("#"+id).value;});
  ["saCity","sbCity"].forEach(id=>{const v=$("#"+id).value;o[id]=v;o[id+"N"]=v!=="x"&&v!==""?CITIES[+v][0]:"";});ckSet("nk_simple",o);}
 function spRun(){const msg=$("#saMsg");msg.textContent="";const pl=spPlace("#saCity","#saLat","#saLon","#saTz");if(!pl){msg.textContent="Check the place: latitude −66…66, longitude −180…180, UTC offset.";return;}
  const per=spPerson();if(per.err){msg.textContent=per.err;return;}const mv=$("#saMonth").value;if(!mv){msg.textContent="Choose a month.";return;}const [Y,M]=mv.split("-").map(Number);
- const act=ACTS.find(a=>a.id===SP.act),P={lat:pl.lat,lon:pl.lon,tz:pl.tz,rule:pl.rule,node:"mean"},opt={CH:per.C||null,kalam:true,door:$("#saDoor").value,dir:$("#saDir").value};
+ const act=ACTS.find(a=>a.id===SP.act),P={lat:pl.lat,lon:pl.lon,tz:pl.tz,rule:pl.rule,node:"mean"},opt={CH:per.C||null,kalam:true,door:$("#saDoor").value,dir:$("#saDir").value,mkt:($("#saMkt")||{}).value||"NSE"};
  SP.per=per;SP.place=pl;spSave();$("#saStatus").textContent="Checking every minute of the month against the Muhurta Chintamani rules…";
  setTimeout(()=>{const res=scanMonth(Y,M,P,act,opt);MS={res,P,act,opt,Y,M,dayFilter:null,blocks:mBlocks(res)};if($("#mOut"))$("#mOut").hidden=true;SP.day=null;$("#saStatus").textContent="";$("#saOut").hidden=false;spRender();$("#saOut").scrollIntoView({behavior:"smooth",block:"start"});},30);}
 const spDayIn=(d,night)=>s=>{if(night||!d.rise)return true;const m=(s.a+s.b)/2;return m>=d.rise&&m<=d.set;};
@@ -5565,5 +5590,83 @@ window.DOSHA3={explain,enhance};
 
 </script>
 
+<script>
+/* ================= v14: WORLD PLACE SEARCH + CURRENT LOCATION ================= */
+(function(){
+const GEO="https://geocoding-api.open-meteo.com/v1/search",REV="https://api.bigdatacloud.net/data/reverse-geocode-client";
+const isCitySel=el=>el&&el.tagName==="SELECT"&&el.options.length>100&&[...el.options].slice(0,4).some(o=>/^\d+$/.test(o.value))||(el&&el.id==="vPlace"&&el.options.length>100);
+function tzOffsets(tz){const y=new Date().getFullYear(),f=d=>{try{const p=new Intl.DateTimeFormat("en-US",{timeZone:tz,hourCycle:"h23",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit"}).formatToParts(d),g=k=>+p.find(x=>x.type===k).value;return Math.round((Date.UTC(g("year"),g("month")-1,g("day"),g("hour"),g("minute"))-d.getTime())/9e5)/4;}catch(_){return null;}};
+ return {jan:f(new Date(Date.UTC(y,0,15,12))),jul:f(new Date(Date.UTC(y,6,15,12)))};}
+function tzInfo(tz,lon){const o=tz?tzOffsets(tz):{jan:null,jul:null};if(o.jan==null)return {std:Math.round(lon/15*2)/2,rule:"",note:"offset estimated from longitude"};
+ const std=Math.min(o.jan,o.jul),dst=o.jan!==o.jul;let rule="";
+ if(dst&&(/^Europe\//.test(tz)||/^Atlantic\/(Canary|Madeira|Faroe)|^Asia\/(Nicosia|Famagusta)/.test(tz)))rule="EU";else if(dst&&/^America\//.test(tz)&&o.jul>o.jan)rule="US";
+ return {std,rule,note:dst&&!rule?"summer time here follows a local rule – tick +1 h manually when it applies":""};}
+function save(){try{const ex=CITIES.slice(CITIES.nBase||0);localStorage.setItem("kundliPlaces",JSON.stringify(ex.slice(-300)));}catch(_){}}
+if(CITIES.nBase==null){/* entries loaded from storage are after the built-in list; mark base length once */const st=(()=>{try{return JSON.parse(localStorage.getItem("kundliPlaces")||"[]").length;}catch(_){return 0;}})();CITIES.nBase=CITIES.length-st;}
+function addCity(label,lat,lon,tz){lat=+(+lat).toFixed(4);lon=+(+lon).toFixed(4);
+ let i=CITIES.findIndex(c=>c[0]===label);if(i<0)i=CITIES.findIndex(c=>Math.abs(c[1]-lat)<0.02&&Math.abs(c[2]-lon)<0.02);if(i>=0)return i;
+ const z=tzInfo(tz,lon);CITIES.push([label,lat,lon,z.std,z.rule,tz||""]);i=CITIES.length-1;save();
+ document.querySelectorAll("select[data-psw]").forEach(sel=>{const o=document.createElement("option");o.value=String(i);o.textContent=label;let g=sel.querySelector('optgroup[data-ps]');if(!g){g=document.createElement("optgroup");g.label="🔎 Searched / my places";g.dataset.ps="1";sel.appendChild(g);}g.appendChild(o);});
+ return i;}
+function pick(sel,i){sel.value=String(i);sel.dispatchEvent(new Event("change",{bubbles:true}));const w=sel.parentNode.querySelector(".psw input");if(w){const o=sel.options[sel.selectedIndex];w.value=o?o.textContent:"";}}
+const fmtO=o=>typeof fmtOff==="function"?fmtOff(o):"UTC"+(o>=0?"+":"")+o;
+async function remote(q){const r=await fetch(GEO+"?name="+encodeURIComponent(q)+"&count=12&language=en&format=json");if(!r.ok)throw 0;const j=await r.json();
+ return (j.results||[]).map(x=>({label:x.name+", "+(x.admin1&&x.admin1!==x.name?x.admin1+", ":"")+(x.country_code||""),sub:[x.admin2,x.country].filter(Boolean).join(", "),lat:x.latitude,lon:x.longitude,tz:x.timezone,pop:x.population||0}));}
+function attach(sel){if(sel.dataset.psw)return;sel.dataset.psw="1";
+ const w=document.createElement("div");w.className="psw";w.innerHTML='<div class="psr"><input type="text" autocomplete="off" spellcheck="false" placeholder="🔎 Type any town (world)…" aria-label="Place – type to search"><button type="button" class="psme" title="Use my current location" aria-label="Use my current location">📍</button></div><div class="psl" role="listbox" hidden></div><small class="psh"></small>';
+ sel.parentNode.insertBefore(w,sel);sel.classList.add("pshid");sel.tabIndex=-1;const inp=w.querySelector("input"),list=w.querySelector(".psl"),hint=w.querySelector(".psh");let items=[],cur=-1,tmr=null,seq=0;
+ const selText=()=>{const o=sel.options[sel.selectedIndex];return o?o.textContent.replace(/^—.*—$/,""):"";};
+ const sync=()=>{if(document.activeElement!==inp){const t=selText();if(inp.value!==t)inp.value=t;}};sync();sel.addEventListener("change",sync);setInterval(sync,600);
+ const specials=()=>[...sel.options].filter(o=>!/^\d+$/.test(o.value)).map(o=>({label:(o.value===""||o.value==="x")?"✏️ Other place – type latitude / longitude":o.textContent,sub:"",special:o.value,lat:"",lon:""}));
+ inp.addEventListener("focus",()=>{inp.select();items=specials().filter(x=>x.label.trim());cur=-1;render();});
+ const render=()=>{list.hidden=!items.length;list.innerHTML=items.map((it,k)=>`<div class="psi${k===cur?" on":""}" role="option" data-k="${k}"><b>${esc(it.label)}</b><span>${it.special!=null?"":esc(it.sub||"")+(it.local!=null?" · in list":"")+" · "+(+it.lat).toFixed(2)+", "+(+it.lon).toFixed(2)+(it.tz?" · "+esc(it.tz):"")}</span></div>`).join("");};
+ const choose=it=>{if(it.special!=null){sel.value=it.special;sel.dispatchEvent(new Event("change",{bubbles:true}));items=[];render();inp.blur();sync();return;}const i=it.local!=null?it.local:addCity(it.label,it.lat,it.lon,it.tz);pick(sel,i);items=[];render();inp.blur();const c=CITIES[i];hint.textContent="✓ "+c[0]+" · "+c[1]+", "+c[2]+" · "+fmtO(c[3])+(c[4]?" + "+c[4]+" summer time":"");};
+ list.addEventListener("mousedown",e=>{const d=e.target.closest(".psi");if(d){e.preventDefault();choose(items[+d.dataset.k]);}});
+ inp.addEventListener("keydown",e=>{if(e.key==="ArrowDown"){cur=Math.min(items.length-1,cur+1);render();e.preventDefault();}else if(e.key==="ArrowUp"){cur=Math.max(0,cur-1);render();e.preventDefault();}else if(e.key==="Enter"){e.preventDefault();if(items.length)choose(items[Math.max(0,cur)]);}else if(e.key==="Escape"){items=[];render();}});
+ inp.addEventListener("blur",()=>setTimeout(()=>{items=[];render();sync();},150));
+ inp.addEventListener("input",()=>{const q=inp.value.trim(),ql=q.toLowerCase();clearTimeout(tmr);cur=-1;if(q.length<2){items=q?[]:specials();render();hint.textContent="";return;}
+  const loc=[];CITIES.forEach((c,i)=>{const n=c[0].toLowerCase();if(n.startsWith(ql))loc.push({i,s:0});else if(n.includes(ql))loc.push({i,s:1});});loc.sort((a,b)=>a.s-b.s);
+  items=loc.slice(0,6).map(o=>({label:CITIES[o.i][0],lat:CITIES[o.i][1],lon:CITIES[o.i][2],local:o.i,sub:""}));render();hint.textContent="Searching world towns…";const my=++seq;
+  tmr=setTimeout(async()=>{try{const R=await remote(q);if(my!==seq)return;const seen=new Set(items.map(x=>x.label));R.forEach(r=>{if(!seen.has(r.label)&&!items.some(x=>Math.abs(x.lat-r.lat)<0.02&&Math.abs(x.lon-r.lon)<0.02))items.push(r);});render();hint.textContent=R.length?"":"No world match – check spelling, or type latitude / longitude.";}
+   catch(_){if(my===seq)hint.textContent="Offline – only the built-in list is searched. Latitude / longitude can always be typed.";}},300);});
+ w.querySelector(".psme").addEventListener("click",()=>locate(sel,hint,true));}
+function scan(){document.querySelectorAll("select").forEach(el=>{if(!el.dataset.psw&&isCitySel(el))attach(el);});}
+/* ---- current location ---- */
+const devTZ=(()=>{try{return Intl.DateTimeFormat().resolvedOptions().timeZone||"";}catch(_){return "";}})();
+const BROAD=/^(Asia\/(Kolkata|Calcutta|Shanghai|Jakarta|Karachi|Dhaka|Kathmandu|Colombo|Tehran|Riyadh|Dubai)|Africa\/|America\/(Sao_Paulo|Argentina)|Australia\/(Perth|Brisbane))/;
+function nearest(lat,lon){let b=-1,bd=1e9;CITIES.forEach((c,i)=>{const d=(c[1]-lat)**2+((c[2]-lon)*Math.cos(lat*Math.PI/180))**2;if(d<bd){bd=d;b=i;}});return {i:b,km:Math.sqrt(bd)*111};}
+async function nameFor(lat,lon){try{const r=await fetch(REV+"?latitude="+lat+"&longitude="+lon+"&localityLanguage=en");const j=await r.json();const n=j.city||j.locality;if(n)return n+", "+(j.principalSubdivision&&j.principalSubdivision!==n?j.principalSubdivision+", ":"")+(j.countryCode||"");}catch(_){}return null;}
+function locate(sel,hint,user){if(!navigator.geolocation){hint.textContent="This browser cannot share location – type the town instead.";return;}
+ hint.textContent="Asking the browser for your location…";
+ navigator.geolocation.getCurrentPosition(async p=>{const lat=p.coords.latitude,lon=p.coords.longitude,nr=nearest(lat,lon);let i;
+   if(nr.i>=0&&nr.km<8)i=nr.i;else{const n=await nameFor(lat,lon);i=addCity(n||("My location "+lat.toFixed(3)+", "+lon.toFixed(3)),lat,lon,devTZ);}
+   const targets=user?[sel]:muSels();targets.forEach(s=>s&&pick(s,i));try{localStorage.setItem("kundliHere",CITIES[i][0]);}catch(_){}
+   hint.textContent="📍 "+CITIES[i][0]+" (from device location, ±"+Math.round(p.coords.accuracy)+" m)";banner("📍 Muhurta place set to <b>"+esc(CITIES[i][0])+"</b> from your device location.");},
+  e=>{hint.textContent=e.code===1?"Location permission refused – type the town in the search box.":"Location not available – type the town in the search box.";},{enableHighAccuracy:false,timeout:12000,maximumAge:6e5});}
+const muSels=()=>["#saCity","#mCity"].map(id=>document.querySelector(id)).filter(Boolean);
+function banner(html,ask){muSels().forEach(sel=>{const card=sel.closest(".card")||sel.closest(".form")?.parentNode;if(!card)return;let b=card.querySelector(".pshere");if(!b){b=document.createElement("p");b.className="hint pshere";card.appendChild(b);}
+ b.innerHTML=html+(ask?' <button type="button" class="btn ghost psask">📍 Allow location</button>':"");const k=b.querySelector(".psask");if(k)k.addEventListener("click",()=>locate(sel,sel.parentNode.querySelector(".psh")||b,false));});}
+async function detect(){const saved=(()=>{try{return localStorage.getItem("kundliHere");}catch(_){return null;}})();
+ const firstUse=!(typeof ckGet==="function"&&ckGet("nk_simple"));
+ if(saved){const i=CITIES.findIndex(c=>c[0]===saved);if(i>=0){if(firstUse)muSels().forEach(s=>pick(s,i));banner("📍 Your usual place: <b>"+esc(saved)+"</b>. Search above or tap 📍 to change.");return;}}
+ let guess=-1,why="";const city=(devTZ.split("/").pop()||"").replace(/_/g," ");
+ if(devTZ&&!BROAD.test(devTZ)&&city){guess=CITIES.findIndex(c=>c[0].toLowerCase().startsWith(city.toLowerCase()+","));
+  if(guess<0){try{const R=await remote(city);const r=R.find(x=>x.tz===devTZ)||null;if(r)guess=addCity(r.label,r.lat,r.lon,r.tz);}catch(_){}}
+  why="from your device time zone ("+devTZ+")";}
+ if(guess>=0){if(firstUse)muSels().forEach(s=>pick(s,guess));banner("📍 Place "+(firstUse?"set":"suggested")+" "+why+": <b>"+esc(CITIES[guess][0])+"</b>. If you are elsewhere, search above or allow location.",true);return;}
+ /* time zone too broad (e.g. all of India is one zone) – ask */
+ let st="prompt";try{st=(await navigator.permissions.query({name:"geolocation"})).state;}catch(_){}
+ const z=devTZ?" Your device time zone ("+esc(devTZ)+") covers a large area, so the town cannot be known from the clock alone.":"";
+ if(st==="granted"){locate(muSels()[0],document.createElement("i"),false);return;}
+ banner("📍 Which town are you in?"+z+" Search above, or allow location once.",st!=="denied");
+ let asked=false;const askOnce=()=>{if(asked||st!=="prompt")return;asked=true;locate(muSels()[0],document.createElement("i"),false);};
+ document.querySelectorAll('.tab[data-p="pSimple"],.tab[data-p="pMuhurta"]').forEach(t=>t.addEventListener("click",()=>{if(firstUse)setTimeout(askOnce,400);},{once:true}));}
+const css=document.createElement("style");css.textContent=`.psw{position:relative;margin-bottom:4px}.psr{position:relative;display:block}.psr input{width:100%;box-sizing:border-box;padding-right:38px!important}.psme{position:absolute;right:4px;top:50%;transform:translateY(-50%);border:0;background:transparent;cursor:pointer;font-size:16px;padding:4px 6px;line-height:1}select.pshid{display:none!important}.psh:empty{display:none}.psl{position:absolute;z-index:50;left:0;right:0;top:100%;max-height:290px;overflow:auto;background:var(--card,#fff);color:inherit;border:1px solid var(--line,#ccc);border-radius:8px;box-shadow:0 6px 20px rgba(0,0,0,.25)}.psi{padding:6px 9px;cursor:pointer;display:flex;flex-direction:column;line-height:1.25}.psi span{font-size:11px;opacity:.75}.psi.on,.psi:hover{background:rgba(127,127,127,.18)}.psh{display:block;font-size:11px;opacity:.8;min-height:0;word-break:break-word}@media (prefers-color-scheme:dark){.psl{background:var(--card,#1d1d22)}}`;document.head.appendChild(css);
+scan();new MutationObserver(()=>{clearTimeout(scan.t);scan.t=setTimeout(scan,120);}).observe(document.body,{childList:true,subtree:true});
+setTimeout(detect,300);
+window.KPLACE={addCity,tzInfo,nearest,detect};
+})();
+
+</script>
 </body>
 </html>
