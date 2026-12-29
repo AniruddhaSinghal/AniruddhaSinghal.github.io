@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-T94JR7GK"></script>
+<script async src="https://www.googletagmanager.com/gtm.js?id=GTM-T94JR7GK"></script>
 <script>
   window.dataLayer = window.dataLayer || [];
   function gtag(){dataLayer.push(arguments);}
@@ -850,8 +850,10 @@ function computeChart(inp){
  const P={elong,ti,tName,paksha:ti<15?"Shukla":"Krishna",yi,yoga:YOGA[yi],karana,ki,vara,rise,set,kaal,dayInfo,nakSpan,tithiSpan,yogaSpan,moonSpeed,elRate,ascSpeed};
  const C={inp,jd,off,S,G,P,moonI,moonG,lagSign,moonSign,nav64,nav64L,d22,d22Sign};
  C.doshas=doshaScan(C);C.dasha=vimshottari(C);return C;}
-function fmtTime(jd,off){if(jd==null)return "—";const c=jdToCal(jd+off/24+0.5/86400);const h=Math.floor(c.h),mi=Math.floor((c.h-h)*60),s=Math.floor(((c.h-h)*60-mi)*60);return String(c.d).padStart(2,"0")+"-"+String(c.m).padStart(2,"0")+"-"+c.y+" "+String(h).padStart(2,"0")+":"+String(mi).padStart(2,"0")+":"+String(s).padStart(2,"0");}
-function fmtDate(jd,off){const c=jdToCal(jd+off/24+0.5/86400);return String(c.d).padStart(2,"0")+"-"+String(c.m).padStart(2,"0")+"-"+c.y;}
+function fmtTime(jd,off){if(jd==null)return "—";const c=jdToCal(jd+off/24+0.5/86400);const h=Math.floor(c.h),mi=Math.floor((c.h-h)*60),s=Math.floor(((c.h-h)*60-mi)*60);return DMY(c.d,c.m,c.y)+"\u00a0"+String(h).padStart(2,"0")+":"+String(mi).padStart(2,"0")+":"+String(s).padStart(2,"0");}
+const MON3=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+function DMY(d,m,y){return String(d).padStart(2,"0")+"\u2011"+MON3[m-1]+"\u2011"+y;}
+function fmtDate(jd,off){const c=jdToCal(jd+off/24+0.5/86400);return DMY(c.d,c.m,c.y);}
 function doshaScan(C){
  const {G,P,S,moonI,jd}=C,out=[];const add=(name,status,detail,basis)=>out.push({name,status,detail,basis});const mo=G.Moon,lg=G.Lagna;
  if(GANDMOOL[moonI])add("Gand-mool Nakshatra birth","present","Moon in "+NAK[moonI].n+" pada "+mo.p+". Traditional pada effect: "+GANDMOOL[moonI][mo.p-1]+". Shanti is traditionally done on the 27th day (Moon returns to the birth nakshatra) or later on the same nakshatra.","Muhurta texts / BPHS shanti chapters; panchangs differ on pada effects");
@@ -886,7 +888,7 @@ function doshaScan(C){
  if(mo.g>=90)add("Panchak (Moon in Aquarius/Pisces)","info","Not a birth dosha by itself; relevant for muhurta (south travel, roofing, wood collection, cremation rites).","Muhurta rules");
  if([3,8,13].includes(P.ti%15))add("Rikta tithi","info",P.tName+" is a Rikta tithi (4/9/14) – avoided for new beginnings; informational for birth.","Tithi classes");
  if(P.kaal&&jd>=P.kaal.abhijit[0]&&jd<=P.kaal.abhijit[1])add("Abhijit Muhurta birth","good","Born in the 8th day-muhurta around local noon"+(P.vara===3?" (Wednesday is traditionally excluded).":"."),"Muhurta texts");
- if(P.kaal){const inK=w=>jd>=w[0]&&jd<=w[1];if(inK(P.kaal.rahu))add("Rahu Kalam at birth","mild","Birth during Rahu Kalam ("+fmtTime(P.kaal.rahu[0],C.off).slice(11,16)+"–"+fmtTime(P.kaal.rahu[1],C.off).slice(11,16)+").","Day divided into 8 parts");if(inK(P.kaal.yama))add("Yamaganda at birth","mild","Birth during Yamaganda.","Day divided into 8 parts");if(inK(P.kaal.guli))add("Gulika Kaal at birth","mild","Birth during Gulika Kaal.","Day divided into 8 parts");}
+ if(P.kaal){const inK=w=>jd>=w[0]&&jd<=w[1];if(inK(P.kaal.rahu))add("Rahu Kalam at birth","mild","Birth during Rahu Kalam ("+fmtTime(P.kaal.rahu[0],C.off).slice(12,17)+"–"+fmtTime(P.kaal.rahu[1],C.off).slice(12,17)+").","Day divided into 8 parts");if(inK(P.kaal.yama))add("Yamaganda at birth","mild","Birth during Yamaganda.","Day divided into 8 parts");if(inK(P.kaal.guli))add("Gulika Kaal at birth","mild","Birth during Gulika Kaal.","Day divided into 8 parts");}
  const vg=Object.values(G).filter(o=>o.flags.some(f=>f[1]==="Vargottama")).map(o=>o.k);if(vg.length)add("Vargottama grahas","good",vg.join(", "),"Same sign in D1 and D9");
  const pk=Object.values(G).filter(o=>o.flags.some(f=>f[1].startsWith("Pushkara"))).map(o=>o.k);if(pk.length)add("Pushkara grahas","good",pk.join(", "),"Pushkara Navamsa / Bhaga");
  add("Not computed (needs extra data)","info","Ekanakshatra (same star as parent/sibling), Trika-prasava (birth order), Mrityu Bhaga degrees, Nadi/Bhakoot (needs partner chart).","—");
@@ -1276,14 +1278,14 @@ function planetTable(G,extra){return `<thead><tr><th>Graha</th><th>Position</th>
  CKEYS.map(k=>{const o=G[k];return `<tr><td><b>${k}</b> <small>${PL_HI[k]}</small>${o.retro&&k!=="Rahu"&&k!=="Ketu"?" <small class='r'>(R)</small>":""}</td><td class="mono">${inSign(o.lon)}</td><td>${o.row.nak} ${o.p} <small>${o.row.syl}</small></td><td>${o.row.nakLord}</td><td>${o.row.padaLord} · ${o.row.navSign}</td><td>${o.dig||"—"}</td>${extra?extra.cell(k,o):""}<td>${o.flags.map(f=>chip(f[1],f[0])).join(" ")}${o.warn.map(w=>chip("⚠ "+w,"warn")).join(" ")}</td></tr>`;}).join("")+"</tbody>";}
 function renderAll(){
  const {G,P,S,inp,off}=CH;const mo=G.Moon,lg=G.Lagna;
- $("#sumTitle").textContent=(inp.name?inp.name+" · ":"")+String(inp.d).padStart(2,"0")+"-"+String(inp.m).padStart(2,"0")+"-"+inp.y+" "+String(inp.hh).padStart(2,"0")+":"+String(inp.mi).padStart(2,"0")+" (UTC"+(off>=0?"+":"")+off+") · "+inp.lat.toFixed(4)+", "+inp.lon.toFixed(4);
+ $("#sumTitle").textContent=(inp.name?inp.name+" · ":"")+DMY(inp.d,inp.m,inp.y)+" "+String(inp.hh).padStart(2,"0")+":"+String(inp.mi).padStart(2,"0")+" (UTC"+(off>=0?"+":"")+off+") · "+inp.lat.toFixed(4)+", "+inp.lon.toFixed(4);
  drawCharts();
  const moonSign=CH.moonSign,el=moonSign%4,mh=((moonSign-CH.lagSign+12)%12)+1;
  const paya=[1,6,11].includes(mh)?"Gold (Swarna)":[2,5,9].includes(mh)?"Silver (Rajat)":[3,7,10].includes(mh)?"Copper (Tamra)":"Iron (Loha)";const N=NAK[CH.moonI];
  const av=[["Lagna",SIGNS[CH.lagSign]+" "+dms(lg.deg)+" · "+lg.row.nak+" "+lg.p],["Rashi (Moon sign)",SIGNS[moonSign]+" ("+SIGNS_HI[moonSign]+")"],["Rashi lord",SIGN_LORD[moonSign]],["Janma Nakshatra",N.n+" ("+N.d+") pada "+mo.p],["Nakshatra lord",nakLordOf(CH.moonI)],["Pada (navamsa) lord",mo.row.padaLord+" · "+mo.row.navSign+" navamsa"],["Name letter",mo.row.syl],["Varna",SIGN_VARNA[el]],["Vashya",VASHYA[moonSign]],["Yoni",N.yoni+" ("+N.yg+")"],["Gana",N.gana],["Nadi",NADI(CH.moonI)],["Yunja",YUNJA(CH.moonI)],["Paya (by Moon house "+mh+")",paya],["Tattva (nakshatra)",N.tat],["Deity",N.deity]];
  $("#avakhada").innerHTML=av.map(([a,b])=>`<div class="kv"><span>${esc(a)}</span><b>${esc(b)}</b></div>`).join("");
- const kz=P.kaal;const tw=w=>w?fmtTime(w[0],off).slice(11,16)+" – "+fmtTime(w[1],off).slice(11,16):"— (night birth)";
- const pc=[["Vara (Vedic weekday)",VARA[P.vara]+(P.dayInfo.night?" · night birth":"")],["Tithi",P.paksha+" "+P.tName+" ("+(P.ti+1)+")"],["Tithi runs",fmtTime(P.tithiSpan[0],off)+" → "+fmtTime(P.tithiSpan[1],off)],["Nakshatra",N.n+" pada "+mo.p],["Nakshatra runs",fmtTime(P.nakSpan[0],off)+" → "+fmtTime(P.nakSpan[1],off)],["Yoga",P.yoga+(BAD_YOGA[P.yi]!==undefined?" ⚠":"")],["Yoga runs",fmtTime(P.yogaSpan[0],off)+" → "+fmtTime(P.yogaSpan[1],off)],["Karana",P.karana],["Sunrise / Sunset",fmtTime(P.rise,off).slice(11,16)+" / "+fmtTime(P.set,off).slice(11,16)],["Rahu Kalam",tw(kz&&kz.rahu)],["Yamaganda",tw(kz&&kz.yama)],["Gulika Kaal",tw(kz&&kz.guli)],["Abhijit Muhurta",tw(kz&&kz.abhijit)],["Ayanamsa (Lahiri)",dms(S.ayan,true)],["Moon speed",P.moonSpeed.toFixed(2)+"°/day"]];
+ const kz=P.kaal;const tw=w=>w?fmtTime(w[0],off).slice(12,17)+" – "+fmtTime(w[1],off).slice(12,17):"— (night birth)";
+ const pc=[["Vara (Vedic weekday)",VARA[P.vara]+(P.dayInfo.night?" · night birth":"")],["Tithi",P.paksha+" "+P.tName+" ("+(P.ti+1)+")"],["Tithi runs",fmtTime(P.tithiSpan[0],off)+" → "+fmtTime(P.tithiSpan[1],off)],["Nakshatra",N.n+" pada "+mo.p],["Nakshatra runs",fmtTime(P.nakSpan[0],off)+" → "+fmtTime(P.nakSpan[1],off)],["Yoga",P.yoga+(BAD_YOGA[P.yi]!==undefined?" ⚠":"")],["Yoga runs",fmtTime(P.yogaSpan[0],off)+" → "+fmtTime(P.yogaSpan[1],off)],["Karana",P.karana],["Sunrise / Sunset",fmtTime(P.rise,off).slice(12,17)+" / "+fmtTime(P.set,off).slice(12,17)],["Rahu Kalam",tw(kz&&kz.rahu)],["Yamaganda",tw(kz&&kz.yama)],["Gulika Kaal",tw(kz&&kz.guli)],["Abhijit Muhurta",tw(kz&&kz.abhijit)],["Ayanamsa (Lahiri)",dms(S.ayan,true)],["Moon speed",P.moonSpeed.toFixed(2)+"°/day"]];
  $("#panchang").innerHTML=pc.map(([a,b])=>`<div class="kv"><span>${esc(a)}</span><b>${esc(b)}</b></div>`).join("");
  $("#ptab").innerHTML=planetTable(G,{head:"<th>Tara from Moon</th><th>Rel. to nak lord</th>",cell:(k,o)=>`<td><span class="${TARA_GOOD[o.tara]===true?"ok":TARA_GOOD[o.tara]===false?"bad":"mix"}">${TARA[o.tara]}</span></td><td>${o.rel}</td>`});
  stackify($("#ptab"));renderDasha();renderAnalysis();renderDosha();renderAyur();if(typeof renderV4==="function"&&$("#vPlace").options.length){renderV4();}if(typeof clockLine==="function")$("#clockInfo").textContent=clockLine();}
@@ -1762,7 +1764,7 @@ function mModeUI(){const mode=$("input[name=mMode]:checked").value;$("#mActWrap"
 function mPerson(){const box=$("#mPerson");if(!CH){box.innerHTML=`<b>No birth chart yet.</b> Personal checks (Tara bala, Chandra bala, Janma-lagna, Guru bala) need it. <button type="button" class="btn ghost" id="mGoK">Enter birth details in ① Kundli</button>`;$("#mGoK").addEventListener("click",()=>showTab("pKundli"));return;}
  box.innerHTML=`<b>Person:</b> ${esc(CH.inp.name||"(no name)")} · Janma nakshatra <b>${NAK[CH.moonI].n} ${CH.G.Moon.p}</b> · Rashi <b>${SIGNS[CH.moonSign]}</b> · Lagna <b>${SIGNS[CH.lagSign]}</b> <label class="hint"><input type="checkbox" id="mUseCH" checked> use for personal checks</label>`;}
 const mOff=jd=>MS?MS.res.ctx.off(jd):0;
-function mFmt(jd,short){const s=fmtTime(jd,mOff(jd));return short?s.slice(11,16):s.slice(0,16);}
+function mFmt(jd,short){const s=fmtTime(jd,mOff(jd));return short?s.slice(12,17):s.slice(0,17);}
 function mRun(){const msg=$("#mMsg");msg.textContent="";
  const lat=parseFloat($("#mLat").value),lon=parseFloat($("#mLon").value),tz=parseFloat($("#mTz").value);
  if(!(lat>=-66&&lat<=66)||!(lon>=-180&&lon<=180)||!(tz>=-12&&tz<=14)){msg.textContent="Check latitude (−66…66), longitude (−180…180) and UTC offset (−12…14).";return;}
@@ -1797,12 +1799,12 @@ function mFilteredBlocks(){const on=$$(".rf").filter(c=>c.checked).map(c=>+c.val
 function reasons(w){const F=w.F.filter(f=>f.pts!==0||f.crit);const pos=F.filter(f=>f.pts>0).sort((a,b)=>b.pts-a.pts).slice(0,4),neg=F.filter(f=>f.pts<0||f.crit).sort((a,b)=>(b.crit-a.crit)||(a.pts-b.pts)).slice(0,4);
  return pos.map(f=>chip("✓ "+f.name+": "+f.val,"good")).join("")+neg.map(f=>chip((f.crit?"⛔ ":"✗ ")+f.name+": "+f.val,f.crit?"bad":"warn")).join("");}
 function renderMList(){if(!MS)return;const L=mFilteredBlocks();$("#mAllDays").hidden=MS.dayFilter==null;
- $("#mListHead").textContent=(MS.dayFilter!=null?"Day: "+mFmt(MS.dayFilter).slice(0,10)+" · ":"Whole month · ")+L.length+" blocks";
+ $("#mListHead").textContent=(MS.dayFilter!=null?"Day: "+mFmt(MS.dayFilter).slice(0,11)+" · ":"Whole month · ")+L.length+" blocks";
  if(!L.length){$("#mList").innerHTML=`<p class="hint">No blocks match. Tick more rating boxes or choose another day.</p>`;return;}
  let h="",lastDay=null;const byTime=$("#mSort").value!=="score";
- for(const b of L){if(byTime&&b.day!==lastDay){lastDay=b.day;const w=b.wins[0].info;h+=`<h3 class="dayh">${mFmt(b.day.mid).slice(0,10)} · ${VARA[b.day.wd].split(" ")[0]}<small> · sunrise ${b.day.rise?mFmt(b.day.rise,true):"—"} · sunset ${b.day.set?mFmt(b.day.set,true):"—"}</small></h3>`;}
+ for(const b of L){if(byTime&&b.day!==lastDay){lastDay=b.day;const w=b.wins[0].info;h+=`<h3 class="dayh">${mFmt(b.day.mid).slice(0,11)} · ${VARA[b.day.wd].split(" ")[0]}<small> · sunrise ${b.day.rise?mFmt(b.day.rise,true):"—"} · sunset ${b.day.set?mFmt(b.day.set,true):"—"}</small></h3>`;}
   const w=b.wins.reduce((x,y)=>y.score>x.score?y:x);
-  h+=`<div class="blk ${RCLS[b.rating]}"><div class="bt"><b>${byTime?"":mFmt(b.a).slice(0,10)+" "}${mFmt(b.a,true)} – ${mFmt(b.b,true)}</b><small>${Math.round((b.b-b.a)*1440)} min${b.wins.length>1?" · "+b.wins.length+" sub-periods":""}</small></div>
+  h+=`<div class="blk ${RCLS[b.rating]}"><div class="bt"><b>${byTime?"":mFmt(b.a).slice(0,11)+" "}${mFmt(b.a,true)} – ${mFmt(b.b,true)}</b><small>${Math.round((b.b-b.a)*1440)} min${b.wins.length>1?" · "+b.wins.length+" sub-periods":""}</small></div>
   <span class="rb ${RCLS[b.rating]}">${RATING[b.rating]}</span>${w.crit?`<span class="sc bad">⛔ ${w.F.filter(f=>f.crit).map(f=>esc(f.name)).join(", ")}</span>`:""}<span class="sc">score ${b.min===b.max?b.max:b.min+"…"+b.max}</span>
   <div class="why">${chip(w.info.tName,"info")}${chip(NAK[w.info.moonI].n+" "+w.info.moonP,"info")}${chip("Lagna "+SIGNS[w.info.lag],"info")}${reasons(w)}</div>
   <button type="button" class="btn ghost an" data-a="${b.a}">Analyse →</button></div>`;}
@@ -1838,10 +1840,10 @@ function renderMA(){const b=MSEL.b,t=MSEL.t,ctx=MS.res.ctx,r=evalAt(t,ctx,MS.act
  const chb=nat?((mo.sign-nat.moonSign+12)%12)+1:null;
  $("#maMoon").innerHTML=`<h3>Moon in ${row.nak} <span class="dev">${row.dev}</span> · pada ${mo.p} <small class="mono">${inSign(mo.lon)}</small></h3>
   <div class="chips">${mo.flags.map(f=>chip(f[1],f[0])).join("")}</div>
-  <div class="grid2">${[["Paksha · tithi",C.P.paksha+" "+C.P.tName],["Moon speed",C.P.moonSpeed.toFixed(2)+"°/day"],["Moon from muhurta lagna","house "+(((mo.sign-C.lagSign+12)%12)+1)],["Chandra bala",nat?"house "+chb+" from natal Moon"+(chb===8?" – Chandrashtama":""):"(no birth chart)"],["Tara",nat?TARA[taraNum(nat.moonI,mo.i)]+" – "+TARA_NOTE[taraNum(nat.moonI,mo.i)]:"(no birth chart)"],["Nakshatra nature",N.cls+" · "+N.mukha],["Good for",NATURE[N.cls].good],["Avoid",NATURE[N.cls].bad],["Nakshatra runs",fmtTime(C.P.nakSpan[0],C.off).slice(0,16)+" → "+fmtTime(C.P.nakSpan[1],C.off).slice(0,16)]].map(([a,b2])=>`<div class="kv"><span>${a}</span><b>${esc(b2)}</b></div>`).join("")}</div>
+  <div class="grid2">${[["Paksha · tithi",C.P.paksha+" "+C.P.tName],["Moon speed",C.P.moonSpeed.toFixed(2)+"°/day"],["Moon from muhurta lagna","house "+(((mo.sign-C.lagSign+12)%12)+1)],["Chandra bala",nat?"house "+chb+" from natal Moon"+(chb===8?" – Chandrashtama":""):"(no birth chart)"],["Tara",nat?TARA[taraNum(nat.moonI,mo.i)]+" – "+TARA_NOTE[taraNum(nat.moonI,mo.i)]:"(no birth chart)"],["Nakshatra nature",N.cls+" · "+N.mukha],["Good for",NATURE[N.cls].good],["Avoid",NATURE[N.cls].bad],["Nakshatra runs",fmtTime(C.P.nakSpan[0],C.off).slice(0,17)+" → "+fmtTime(C.P.nakSpan[1],C.off).slice(0,17)]].map(([a,b2])=>`<div class="kv"><span>${a}</span><b>${esc(b2)}</b></div>`).join("")}</div>
   <div class="sec"><h4>Pada profile</h4>${padaCardBody(row)}<p class="story"><i>${esc(row.padaKey)}</i> ${esc(row.shakti)}.</p></div>`;
- const kz=C.P.kaal,tw=w=>w?fmtTime(w[0],C.off).slice(11,16)+" – "+fmtTime(w[1],C.off).slice(11,16):"— (night)";
- const pc=[["Vara",VARA[I.vara]],["Masa (amanta)",I.masa!=null?(I.adhik?"Adhik ":"")+MASA[I.masa]:"—"],["Tithi",I.tName+" · "+fmtTime(C.P.tithiSpan[0],C.off).slice(0,16)+" → "+fmtTime(C.P.tithiSpan[1],C.off).slice(0,16)],["Nakshatra",N.n+" "+mo.p],["Yoga",YOGA[I.yi]],["Karana",I.karana],["Lagna",SIGNS[C.lagSign]+" "+dms(C.G.Lagna.deg)+" · "+C.G.Lagna.row.nak+" "+C.G.Lagna.p],["Sun",inSign(C.S.Sun)+" · "+([9,10,11,0,1,2].includes(Math.floor(C.S.Sun/30))?"Uttarayana":"Dakshinayana")],["Sunrise / Sunset",fmtTime(C.P.rise,C.off).slice(11,16)+" / "+fmtTime(C.P.set,C.off).slice(11,16)],["Rahu Kalam",tw(kz&&kz.rahu)],["Yamaganda",tw(kz&&kz.yama)],["Abhijit",tw(kz&&kz.abhijit)]];
+ const kz=C.P.kaal,tw=w=>w?fmtTime(w[0],C.off).slice(12,17)+" – "+fmtTime(w[1],C.off).slice(12,17):"— (night)";
+ const pc=[["Vara",VARA[I.vara]],["Masa (amanta)",I.masa!=null?(I.adhik?"Adhik ":"")+MASA[I.masa]:"—"],["Tithi",I.tName+" · "+fmtTime(C.P.tithiSpan[0],C.off).slice(0,17)+" → "+fmtTime(C.P.tithiSpan[1],C.off).slice(0,17)],["Nakshatra",N.n+" "+mo.p],["Yoga",YOGA[I.yi]],["Karana",I.karana],["Lagna",SIGNS[C.lagSign]+" "+dms(C.G.Lagna.deg)+" · "+C.G.Lagna.row.nak+" "+C.G.Lagna.p],["Sun",inSign(C.S.Sun)+" · "+([9,10,11,0,1,2].includes(Math.floor(C.S.Sun/30))?"Uttarayana":"Dakshinayana")],["Sunrise / Sunset",fmtTime(C.P.rise,C.off).slice(12,17)+" / "+fmtTime(C.P.set,C.off).slice(12,17)],["Rahu Kalam",tw(kz&&kz.rahu)],["Yamaganda",tw(kz&&kz.yama)],["Abhijit",tw(kz&&kz.abhijit)]];
  $("#maPanch").innerHTML=pc.map(([a,b2])=>`<div class="kv"><span>${esc(a)}</span><b>${esc(b2)}</b></div>`).join("");
 if($("#maSubs"))$("#maSubs").innerHTML=b.wins.map(w=>`<button type="button" class="sub ${RCLS[w.rating]}${t>=w.a&&t<w.b?" on":""}" data-t="${(w.a+w.b)/2}">${mFmt(w.a,true)}–${mFmt(w.b,true)} · ${w.score}</button>`).join("");
  $$("#maSubs .sub").forEach(x=>x.addEventListener("click",()=>{MSEL.t=+x.dataset.t;renderMA();}));}
@@ -2370,7 +2372,7 @@ function renderVarsh(){if(!CH)return;const yi=$("#vYear");if(!yi.value){const y=
  const nat=CKEYS.map(k=>({k,sign:CH.G[k].sign,t:PL_AB[k]+" "+Math.floor(CH.G[k].deg)+"°"}));nat.push({k:"Muntha",sign:CH.lagSign,t:"Muntha (birth)"});const cidN=regChart(CH,null,"Birth · D1");
  const res=MUNTHA_RES[R.munH],good=res.startsWith("Good");
  $("#varsh").innerHTML=`<div class="card"><h2>Varsha Pravesh ${R.Y} – year ${R.n+1} of life (${R.n} years completed)</h2>
-  <p class="story">Sun returns to its birth position (${inSign(CH.S.Sun)} sidereal) on <b>${fmtTime(R.jd,off).slice(0,16)}</b> (${fmtOff(off)}) at ${esc(R.place)} – a ${R.day?"day":"night"} varsha pravesh.</p>
+  <p class="story">Sun returns to its birth position (${inSign(CH.S.Sun)} sidereal) on <b>${fmtTime(R.jd,off).slice(0,17)}</b> (${fmtOff(off)}) at ${esc(R.place)} – a ${R.day?"day":"night"} varsha pravesh.</p>
   <div class="munbox ${good?"mg":"mb"}"><div><span>Muntha</span><b>${SIGNS[R.mun]} (${SIGNS_HI[R.mun]})</b></div><div><span>House from Varsha lagna</span><b>${R.munH}</b></div><div><span>Muntha lord</span><b>${R.munL} – in house ${R.mlH}, ${V.G[R.munL].dig||""}</b></div><div><span>Result</span><b>${esc(res)}</b></div></div>
   <p class="hint">Muntha = birth lagna (${SIGNS[CH.lagSign]}) advanced one sign per completed year: ${SIGNS[CH.lagSign]} + ${R.n} = ${SIGNS[R.mun]}. Muntha lord strength in the varsha chart: <span class="rb ${VCLS[R.mlS.v]}">${R.mlS.v}</span> – a strong Muntha lord confirms good Muntha results; weak or in 6/8/12 it reduces them (Tajik Neelakanthi).</p>
   <div class="charts"><div><h4>Varsha kundli ${R.Y} (★ = Muntha)</h4>${f(V.lagSign,d1,cid,"Varsha "+R.Y)}</div><div><h4>Birth kundli</h4>${f(CH.lagSign,nat,cidN,"Birth chart")}</div></div></div>
@@ -2480,12 +2482,12 @@ function buildReport(){if(!CH)return null;const C=CH,style=$("#cstyle").value,of
  const A=rptChart(C,style,"Rashi D1",d1,C.lagSign),B=rptChart(C,style,"Navamsa D9",d9,C.G.Lagna.nav);
  const kv=L=>`<table class="rkv">${L.map(([a,b])=>`<tr><th>${a}</th><td>${b}</td></tr>`).join("")}</table>`;
  const pt=`<table class="rt"><tr><th>Graha</th><th>Position</th><th>Nakshatra-pada</th><th>Nak/Pada lord</th><th>Dignity</th><th>H</th></tr>${CKEYS.map(k=>{const o=C.G[k];return `<tr><td>${k}${o.retro&&k!=="Rahu"&&k!=="Ketu"?" (R)":""}</td><td>${inSign(o.lon)}</td><td>${o.row.nak} ${o.p}</td><td>${o.row.nakLord}/${o.row.padaLord}</td><td>${o.dig||"—"}</td><td>${houseOf(o.sign,C.lagSign)}</td></tr>`;}).join("")}</table>`;
- const pan=kv([["Vara",VARA[P.vara].split(" ")[0]],["Tithi",P.paksha+" "+P.tName],["Nakshatra",N.n+" "+mo.p+" ("+nakLordOf(C.moonI)+")"],["Yoga",P.yoga],["Karana",P.karana],["Sunrise/set",fmtTime(P.rise,off).slice(11,16)+" / "+fmtTime(P.set,off).slice(11,16)],["Moon",inSign(C.S.Moon)+" · "+(C.G.Moon.dig||"")],["Rashi / lord",SIGNS[C.moonSign]+" / "+SIGN_LORD[C.moonSign]],["Gana · Yoni",N.gana+" · "+N.yoni],["Nadi · Varna",NADI(C.moonI)+" · "+SIGN_VARNA[C.moonSign%4]],["Name letter",mo.row.syl.split(" ")[1]||mo.row.syl],["Deity",N.deity.split(" (")[0]],["Ayanamsa",dms(C.S.ayan,true)]]);
- const D=C.dasha,now=Date.now()/864e5+2440587.5,dd=j=>{const c=jdToCal(j+off/24);return String(c.d).padStart(2,"0")+"-"+String(c.m).padStart(2,"0")+"-"+String(c.y).slice(-2);};
+ const pan=kv([["Vara",VARA[P.vara].split(" ")[0]],["Tithi",P.paksha+" "+P.tName],["Nakshatra",N.n+" "+mo.p+" ("+nakLordOf(C.moonI)+")"],["Yoga",P.yoga],["Karana",P.karana],["Sunrise/set",fmtTime(P.rise,off).slice(12,17)+" / "+fmtTime(P.set,off).slice(12,17)],["Moon",inSign(C.S.Moon)+" · "+(C.G.Moon.dig||"")],["Rashi / lord",SIGNS[C.moonSign]+" / "+SIGN_LORD[C.moonSign]],["Gana · Yoni",N.gana+" · "+N.yoni],["Nadi · Varna",NADI(C.moonI)+" · "+SIGN_VARNA[C.moonSign%4]],["Name letter",mo.row.syl.split(" ")[1]||mo.row.syl],["Deity",N.deity.split(" (")[0]],["Ayanamsa",dms(C.S.ayan,true)]]);
+ const D=C.dasha,now=Date.now()/864e5+2440587.5,dd=j=>{const c=jdToCal(j+off/24);return DMY(c.d,c.m,c.y);};
  const das=`<table class="rt rdas"><tr><th>MD</th><th>From – to</th>${[...Array(9)].map((_,i)=>`<th>AD ${i+1}</th>`).join("")}</tr>${D.seq.slice(0,9).map(m=>`<tr class="${now>=m.start&&now<m.end?"rcur":""}"><td><b>${PL_AB[m.pl]}</b></td><td>${dd(Math.max(m.start,C.jd))}–${dd(m.end)}</td>${m.ad.map(a=>`<td class="${now>=a.start&&now<a.end?"rcur":""}${a.end<C.jd?" rpast":""}">${PL_AB[a.pl]} ${dd(a.start)}</td>`).join("")}</tr>`).join("")}</table><p class="rnote">Birth dasha ${D.lord}, balance ${Math.floor(D.balanceYrs)}y ${Math.floor((D.balanceYrs%1)*12)}m. Each AD cell shows its start date; shaded = running.</p>`;
  const keep=VARSH,vs=[];
  for(let i=0;i<n;i++){const Y=y0+i;if(Y<=C.inp.y)continue;const R=computeVarsh(Y);const ch=rptChart(R.V,style,"Varsha "+Y,varshItems(R),R.V.lagSign);
-  vs.push(`<div class="rv"><h3>Varshphal ${Y} · age ${R.n} · ${fmtTime(R.jd,R.off).slice(0,16)}</h3><div class="rvg"><div class="rch">${ch.svg}</div><div class="rvi"><div>${kv([["★ Muntha",SIGNS[R.mun]+" · house "+R.munH],["Result",MUNTHA_RES[R.munH]],["◆ Muntha lord",R.munL+" · house "+R.mlH+" · "+SIGNS[R.V.G[R.munL].sign]],["Placement",ML_RES[R.mlH]+" ("+R.mlS.v+")"],["Varsha lagna",SIGNS[R.V.lagSign]],["Year lord",R.pick.p+" ("+R.pick.r+")"]])}</div>
+  vs.push(`<div class="rv"><h3>Varshphal ${Y} · age ${R.n} · ${fmtTime(R.jd,R.off).slice(0,17)}</h3><div class="rvg"><div class="rch">${ch.svg}</div><div class="rvi"><div>${kv([["★ Muntha",SIGNS[R.mun]+" · house "+R.munH],["Result",MUNTHA_RES[R.munH]],["◆ Muntha lord",R.munL+" · house "+R.mlH+" · "+SIGNS[R.V.G[R.munL].sign]],["Placement",ML_RES[R.mlH]+" ("+R.mlS.v+")"],["Varsha lagna",SIGNS[R.V.lagSign]],["Year lord",R.pick.p+" ("+R.pick.r+")"]])}</div>
   <table class="rt rmud"><tr><th>Mudda dasha</th><th>From</th><th>To</th></tr>${R.mud.map(x=>`<tr><td>${x.pl}</td><td>${dd(x.start)}</td><td>${dd(x.end)}</td></tr>`).join("")}</table></div></div></div>`);
   vs[vs.length-1]=vs[vs.length-1].replace("%%CID%%",ch.cid);vs.push({cid:ch.cid,R});}
  VARSH=keep;
@@ -2618,7 +2620,7 @@ function shiftFixed(f,min){const o=Object.assign({},f);if(o.Lagna!=null)o.Lagna=
 var SLDAY=0;function slUpdate(){const v=+$("#kSl").value+SLDAY*1440,av=Math.abs(v),dd=Math.floor(av/1440);$("#kSlV").textContent=(v>=0?"+":"−")+(dd?dd+"d ":"")+Math.floor((av%1440)/60)+"h "+String(av%60).padStart(2,"0")+"m";
  const C=v===0?CH:slChart(v);SLC=C;const [a,b]=chartPair(C,$("#cstyle").value,null,v===0?"Birth chart":"Slider chart");$("#chartD1").innerHTML=a;$("#chartD9").innerHTML=b;
  const lg=C.G.Lagna,t=fmtTime(C.jd,C.off);const ch=(x,y)=>x!==y?' class="chg"':"";
- $("#kSlR").innerHTML=`<div><span>Clock</span><b${v?' class="chg"':""}>${t.slice(0,16)}</b></div><div><span>Lagna</span><b${ch(C.lagSign,CH.lagSign)}>${SIGNS[C.lagSign]} ${dms(lg.deg)}</b></div><div><span>Lagna nakshatra</span><b${ch(lg.g,CH.G.Lagna.g)}>${lg.row.nak} ${lg.p}</b></div><div><span>Navamsa lagna</span><b${ch(lg.nav,CH.G.Lagna.nav)}>${SIGNS[lg.nav]}${lg.nav===lg.sign?" (V)":""}</b></div><div><span>Moon</span><b${ch(C.G.Moon.g,CH.G.Moon.g)}>${C.G.Moon.row.nak} ${C.G.Moon.p}</b></div><div><span>Tithi</span><b${ch(C.P.ti,CH.P.ti)}>${C.P.paksha[0]} ${C.P.tName}</b></div>`;
+ $("#kSlR").innerHTML=`<div><span>Clock</span><b${v?' class="chg"':""}>${t.slice(0,17)}</b></div><div><span>Lagna</span><b${ch(C.lagSign,CH.lagSign)}>${SIGNS[C.lagSign]} ${dms(lg.deg)}</b></div><div><span>Lagna nakshatra</span><b${ch(lg.g,CH.G.Lagna.g)}>${lg.row.nak} ${lg.p}</b></div><div><span>Navamsa lagna</span><b${ch(lg.nav,CH.G.Lagna.nav)}>${SIGNS[lg.nav]}${lg.nav===lg.sign?" (V)":""}</b></div><div><span>Moon</span><b${ch(C.G.Moon.g,CH.G.Moon.g)}>${C.G.Moon.row.nak} ${C.G.Moon.p}</b></div><div><span>Tithi</span><b${ch(C.P.ti,CH.P.ti)}>${C.P.paksha[0]} ${C.P.tName}</b></div>`;
  $("#kSlApply").disabled=!v;}
 function slInit(){const s=$("#kSl");s.value=0;SLDAY=0;slUpdate();}
 $("#kSl").addEventListener("input",slUpdate);
@@ -2661,7 +2663,7 @@ function whyLines(w,n){const pos=w.F.filter(f=>f.pts>=2&&!f.crit).sort((a,b)=>b.
 const REMO=["🟢","🟩","⬜","🟧","🟥"];
 const winAt=t=>MS.res.wins.find(w=>t>=w.a&&t<w.b)||MS.res.wins[0];
 const blockAt=t=>MS.blocks.find(b=>t>=b.a&&t<b.b);
-const mT=jd=>fmtTime(jd,MS.res.ctx.off(jd)).slice(11,16),mD=jd=>fmtTime(jd,MS.res.ctx.off(jd)).slice(0,10);
+const mT=jd=>fmtTime(jd,MS.res.ctx.off(jd)).slice(12,17),mD=jd=>fmtTime(jd,MS.res.ctx.off(jd)).slice(0,11);
 function travelLine(I){if(!MS.act.travel)return "";const vn=I.vara;return `<div class="trv">🧭 Travel today: Dik-shool <b>${DIKSHOOL[vn]}</b> · Nakshatra-shool <b>${NAKSHOOL[I.moonI]||"none"}</b> · Nakshatra dwar <b>${DWAR(I.moonI)}</b> · Moon (Chandra vasa) <b>${DIRS[I.msign%4]}</b>${MS.opt.dir?" · you go <b>"+MS.opt.dir+"</b>":""}</div>`;}
 
 /* ---------- shared day timeline + slider ---------- */
@@ -2701,7 +2703,7 @@ function expertCtx(){const per=CH&&MS.opt.CH?{mode:"full",name:CH.inp.name,C:CH,
 
 /* ---------- PDF for Jyotish (any rating, any moment) ---------- */
 function jyParihara(f){return typeof pariharaFor==="function"?pariharaFor(f):"—";}
-function jyPDF(b,t,x){if(!t)return;x=x||{per:SP.per||{mode:"skip"},place:SP.place};b=b||blockAt(t);const ctx=MS.res.ctx,r=evalAt(t,ctx,MS.act,MS.opt),I=r.info,C=chartAt(t),off=C.off,per=x.per,act=MS.act,T=jd=>fmtTime(jd,off).slice(0,16),Tm=jd=>fmtTime(jd,off).slice(11,16);
+function jyPDF(b,t,x){if(!t)return;x=x||{per:SP.per||{mode:"skip"},place:SP.place};b=b||blockAt(t);const ctx=MS.res.ctx,r=evalAt(t,ctx,MS.act,MS.opt),I=r.info,C=chartAt(t),off=C.off,per=x.per,act=MS.act,T=jd=>fmtTime(jd,off).slice(0,17),Tm=jd=>fmtTime(jd,off).slice(12,17);
  const [m1,m9]=chartPair(C,"north",per.C&&!per.C.pseudo?per.C:null,"Muhurta");
  const kv=L=>`<table class="rkv">${L.filter(Boolean).map(([a,v])=>`<tr><th>${a}</th><td>${v}</td></tr>`).join("")}</table>`;
  const kz=C.P.kaal,tw=w=>w?Tm(w[0])+"–"+Tm(w[1]):"—";const mo=C.G.Moon,N=NAK[mo.i];
@@ -2720,20 +2722,20 @@ function jyPDF(b,t,x){if(!t)return;x=x||{per:SP.per||{mode:"skip"},place:SP.plac
  const pos=r.F.filter(f=>f.pts>0&&!f.crit).reduce((a,f)=>a+f.pts,0),neg=r.F.filter(f=>f.pts<0&&!f.crit).reduce((a,f)=>a+f.pts,0);
  const crit=r.F.filter(f=>f.crit);
  const html=`<div class="rp"><header class="rh"><h1>Muhurta for verification · ${esc(act.name)}${act.hi?" ("+act.hi+")":""}</h1>
- <div class="rbig r${r.rating}"><div><span>Window</span><b>${b?T(b.a)+" – "+(T(b.b).slice(0,10)===T(b.a).slice(0,10)?Tm(b.b):T(b.b)):"—"}</b></div><div><span>Moment examined</span><b>${T(t)}</b></div><div><span>App rating</span><b>${RATING[r.rating]} · ${r.score} pts</b></div></div>
+ <div class="rbig r${r.rating}"><div><span>Window</span><b>${b?T(b.a)+" – "+(T(b.b).slice(0,11)===T(b.a).slice(0,11)?Tm(b.b):T(b.b)):"—"}</b></div><div><span>Moment examined</span><b>${T(t)}</b></div><div><span>App rating</span><b>${RATING[r.rating]} · ${r.score} pts</b></div></div>
  ${r.rating>=3?`<p class="rwarn">⚠ This time is rated <b>${RATING[r.rating]}</b>${crit.length?" – strict faults: "+crit.map(f=>esc(f.name)).join(", "):""}. Shared for verification only.</p>`:""}</header>
  <h3>1. Place and method</h3>${kv([["Place of the act",esc(x.place.name)+" · lat "+(+x.place.lat).toFixed(4)+", lon "+(+x.place.lon).toFixed(4)],["Clock offset","UTC"+(off>=0?"+":"")+off],act.door?["Main door faces",MS.opt.door]:null,act.travel?["Travel direction",MS.opt.dir]:null,["Zodiac","Sidereal, Lahiri "+dms(C.S.ayan,true)+" · mean nodes · whole-sign houses"],["Rules","Muhurta Chintamani (Rama Daivajna); popular additions marked; panchaka per B. V. Raman"],["Prepared",new Date().toLocaleString()]])}
  ${pH}
  <h3>3. Panchanga at the moment</h3><div class="rg2"><div>${kv([["Vara",VARA[I.vara]],["Tithi",I.tName+" · "+T(C.P.tithiSpan[0])+" → "+T(C.P.tithiSpan[1])],["Nakshatra",N.n+" pada "+mo.p+" · "+T(C.P.nakSpan[0])+" → "+T(C.P.nakSpan[1])],["Nakshatra nature",N.cls+" · lord "+nakLordOf(mo.i)+" · dwar "+DWAR(mo.i)],["Yoga",YOGA[I.yi]+" · ends "+T(C.P.yogaSpan[1])],["Karana",I.karana],["Masa (amanta)",I.masa!=null?(I.adhik?"Adhik ":"")+MASA[I.masa]:"—"]])}</div><div>${kv([["Paksha",C.P.paksha],["Ayana",[9,10,11,0,1,2].includes(I.ssign)?"Uttarayana":"Dakshinayana"],["Sun / Moon sign",SIGNS[I.ssign]+" / "+SIGNS[I.msign]],["Sunrise / Sunset",Tm(C.P.rise)+" / "+Tm(C.P.set)],["Rahu Kalam · Yamaganda",tw(kz&&kz.rahu)+" · "+tw(kz&&kz.yama)],["Gulika · Abhijit",tw(kz&&kz.guli)+" · "+tw(kz&&kz.abhijit)],["Lagna / navamsa",SIGNS[C.lagSign]+" "+dms(C.G.Lagna.deg)+" / "+SIGNS[C.G.Lagna.nav]+(C.G.Lagna.nav===C.lagSign?" (V)":"")],act.travel?["Travel","Dik-shool "+DIKSHOOL[I.vara]+" · Nak-shool "+(NAKSHOOL[I.moonI]||"none")+" · Chandra vasa "+DIRS[I.msign%4]]:null])}</div></div>
  <h3>4. Muhurta kundli (at ${Tm(t)})</h3><div class="rg2"><div class="rch"><h4>D1</h4>${m1}</div><div class="rch"><h4>D9</h4>${m9}</div></div><p class="rnote">R retrograde · A asta (combust) · V vargottama</p>${pt}
- <div class="rg2"><div><h3>5. Lagnas on ${T(cd.mid+0.01).slice(0,10)}</h3>${lagT}</div><div><h3>6. Sub-periods (lagna-navamsa)</h3>${subs}<h3>Rating</h3><p class="rnote">Step 1: a failed strict rule ⇒ Very bad. Step 2: points: +${pos} supports, ${neg} faults ⇒ ${r.score}. Scale: ≥${MW.th[0]} Very good, ≥${MW.th[1]} Good, ≥${MW.th[2]} Neutral, ≥${MW.th[3]} Bad, lower Very bad.</p></div></div>
+ <div class="rg2"><div><h3>5. Lagnas on ${T(cd.mid+0.01).slice(0,11)}</h3>${lagT}</div><div><h3>6. Sub-periods (lagna-navamsa)</h3>${subs}<h3>Rating</h3><p class="rnote">Step 1: a failed strict rule ⇒ Very bad. Step 2: points: +${pos} supports, ${neg} faults ⇒ ${r.score}. Scale: ≥${MW.th[0]} Very good, ≥${MW.th[1]} Good, ≥${MW.th[2]} Neutral, ≥${MW.th[3]} Bad, lower Very bad.</p></div></div>
  <h3>7. Strict prohibitions (${r.ST.filter(s=>!s.ok).length} failed)</h3>${st}
  <h3>8. All weighted rules</h3>${ft}
- <h3>9. Good options in the same month</h3><table class="rt"><tr><th>Date</th><th>Window</th><th>Rating</th><th>Nakshatra · Lagna</th></tr>${alts.map(z=>{const w=z.wins.reduce((p,q)=>q.score>p.score?q:p);return `<tr><td>${T(z.a).slice(0,10)} ${VARA[z.day.wd].split(" ")[0]}</td><td>${Tm(z.a)}–${Tm(z.b)}</td><td>${RATING[z.rating]} (${z.max})</td><td>${NAK[w.info.moonI].n} · ${SIGNS[w.info.lag]}</td></tr>`;}).join("")||'<tr><td colspan="4">None</td></tr>'}</table>
+ <h3>9. Good options in the same month</h3><table class="rt"><tr><th>Date</th><th>Window</th><th>Rating</th><th>Nakshatra · Lagna</th></tr>${alts.map(z=>{const w=z.wins.reduce((p,q)=>q.score>p.score?q:p);return `<tr><td>${T(z.a).slice(0,11)} ${VARA[z.day.wd].split(" ")[0]}</td><td>${Tm(z.a)}–${Tm(z.b)}</td><td>${RATING[z.rating]} (${z.max})</td><td>${NAK[w.info.moonI].n} · ${SIGNS[w.info.lag]}</td></tr>`;}).join("")||'<tr><td colspan="4">None</td></tr>'}</table>
  <div class="rver"><h3>10. Jyotish verification</h3><p>☐ Approved as proposed &nbsp; ☐ Approved with change: ____________________ &nbsp; ☐ Not approved</p><p>Final muhurta date &amp; time: ______________________ Lagna: ____________</p><p>Remarks: ________________________________________________________________________</p><p>Name of Jyotish: ____________________ Signature: ______________ Date: ___________</p></div>
  <p class="rnote">Computed offline; positions within about 1–2′ (1800–2100). Not computed: both partners' charts for marriage, Kalasha / Vrishabha chakra, local eclipse visibility, regional exceptions.</p></div>`;
  const box=$("#report");box.innerHTML=html;document.body.classList.add("printing");const done=()=>{document.body.classList.remove("printing");window.removeEventListener("afterprint",done);};window.addEventListener("afterprint",done);
- const ot=document.title;document.title="Muhurta_"+act.id+"_"+T(t).slice(0,10).replace(/-/g,"")+"_"+Tm(t).replace(":","");setTimeout(()=>{window.print();setTimeout(()=>{document.title=ot;if(!matchMedia("print").matches)done();},1500);},60);}
+ const ot=document.title;document.title="Muhurta_"+act.id+"_"+T(t).slice(0,11).replace(/[-\u2011]/g,"")+"_"+Tm(t).replace(":","");setTimeout(()=>{window.print();setTimeout(()=>{document.title=ot;if(!matchMedia("print").matches)done();},1500);},60);}
 
 /* ---------- SIMPLE MUHURTA ---------- */
 const SA_ICON={samanya:"✨",vivaha:"💍",griha:"🏠",arambha:"🧱",vyapara:"🏪",seva:"💼",vahana:"🚗",kraya:"🛒",vikraya:"🤝",yatra:"✈️",vidya:"📚",namakarana:"👶",anna:"🍚",chuda:"✂️",karna:"💎",upanayana:"🧵",aushadha:"💊",vivadaReply:"📜",shatruVijaya:"⚖️",nivesha:"📈",shubh:"🪔"};
@@ -2833,7 +2835,7 @@ const _dtl=dayTimeline;dayTimeline=function(box,day,opts){_dtl(box,day,opts);con
  const draw=()=>{raf=0;const t=+sl.value,C=chartAt(t),nat=MS.opt.CH&&!MS.opt.CH.pseudo?MS.opt.CH:null,[a,b]=chartPair(C,$("#cstyle").value,nat,"Muhurta "+mT(t)),L=C.G.Lagna,P=C.P;
   ch.innerHTML=`<div class="charts"><div><h4>Lagna kundli (D1) · ${mT(t)} · ${SIGNS[C.lagSign]} ${dms(L.deg)}</h4>${a}</div><div><h4>Navamsa (D9) · ${SIGNS[L.nav]}${L.nav===C.lagSign?" · Vargottama":""}</h4>${b}</div></div>
   <p class="mkleg"><span class="mk mkR">R</span> retrograde · <span class="mk mkA">A</span> asta · <span class="mk mkV">V</span> vargottama · tap a planet for details</p>
-  <div class="tlpan grid2">${[["Tithi",P.paksha+" "+P.tName],["Nakshatra",NAK[C.moonI].n+" pada "+C.G.Moon.p],["Yoga",P.yoga],["Karana",P.karana],["Rahu Kalam",P.kaal?fmtTime(P.kaal.rahu[0],C.off).slice(11,16)+" – "+fmtTime(P.kaal.rahu[1],C.off).slice(11,16):"— (night)"],["Yamaganda",P.kaal?fmtTime(P.kaal.yama[0],C.off).slice(11,16)+" – "+fmtTime(P.kaal.yama[1],C.off).slice(11,16):"— (night)"],["Gulika Kaal",P.kaal?fmtTime(P.kaal.guli[0],C.off).slice(11,16)+" – "+fmtTime(P.kaal.guli[1],C.off).slice(11,16):"— (night)"],["Abhijit Muhurta",P.kaal?fmtTime(P.kaal.abhijit[0],C.off).slice(11,16)+" – "+fmtTime(P.kaal.abhijit[1],C.off).slice(11,16):"— (night)"]].map(([x,y])=>`<div class="kv"><span>${x}</span><b>${esc(y)}</b></div>`).join("")}</div>`;
+  <div class="tlpan grid2">${[["Tithi",P.paksha+" "+P.tName],["Nakshatra",NAK[C.moonI].n+" pada "+C.G.Moon.p],["Yoga",P.yoga],["Karana",P.karana],["Rahu Kalam",P.kaal?fmtTime(P.kaal.rahu[0],C.off).slice(12,17)+" – "+fmtTime(P.kaal.rahu[1],C.off).slice(12,17):"— (night)"],["Yamaganda",P.kaal?fmtTime(P.kaal.yama[0],C.off).slice(12,17)+" – "+fmtTime(P.kaal.yama[1],C.off).slice(12,17):"— (night)"],["Gulika Kaal",P.kaal?fmtTime(P.kaal.guli[0],C.off).slice(12,17)+" – "+fmtTime(P.kaal.guli[1],C.off).slice(12,17):"— (night)"],["Abhijit Muhurta",P.kaal?fmtTime(P.kaal.abhijit[0],C.off).slice(12,17)+" – "+fmtTime(P.kaal.abhijit[1],C.off).slice(12,17):"— (night)"]].map(([x,y])=>`<div class="kv"><span>${x}</span><b>${esc(y)}</b></div>`).join("")}</div>`;
   panchMark(ch.querySelector(".tlpan"),C.jd,P,P.ti+1,P.yi,P.karana,C.moonI);};
  const q=()=>{if(!raf)raf=requestAnimationFrame(draw);};sl.addEventListener("input",q);box.querySelectorAll(".tlseg,.tls").forEach(x=>x.addEventListener("click",q));draw();};
 
@@ -3156,7 +3158,7 @@ async function scanCouple(kind,A,B,box){const act=kind==="m"?ACTS.find(a=>a.id==
  box.querySelector(".mlst").textContent=`Done – ${all.reduce((x,m)=>x+m.total,0)} good windows in ${n} months at ${c[0]}. Both kundlis are checked.`;}
 function renderScan(all,kind){return all.map((m,mi)=>{const nm=new Date(m.Y,m.M-1,1).toLocaleString("en",{month:"long",year:"numeric"});
  return `<div class="mlmon"><h4>${nm} <small class="hint">· ${m.total} good window${m.total===1?"":"s"}</small></h4>${m.good.length?m.good.map((b,bi)=>{const w=b.wins.reduce((p,q)=>q.score>p.score?q:p),I=w.info,off=m.res.ctx.off(b.a),T=j=>fmtTime(j,off);
-  return `<div class="scard r${b.rating}"><div class="sch"><div><div class="stime">${T(b.a).slice(0,10)} · ${VARA[b.day.wd].split(" ")[0]} · ${T(b.a).slice(11,16)}–${T(b.b).slice(11,16)}</div><small>${NAK[I.moonI].n} ${I.moonP} · ${I.tName} · ${SIGNS[I.lag]} lagna / ${SIGNS[I.lnav%12]} navamsa · ${Math.round((b.b-b.a)*1440)} min · score ${b.max}</small></div><span class="rpill r${b.rating}">${REMO[b.rating]} ${RATING[b.rating]}</span></div>
+  return `<div class="scard r${b.rating}"><div class="sch"><div><div class="stime">${T(b.a).slice(0,11)} · ${VARA[b.day.wd].split(" ")[0]} · ${T(b.a).slice(12,17)}–${T(b.b).slice(12,17)}</div><small>${NAK[I.moonI].n} ${I.moonP} · ${I.tName} · ${SIGNS[I.lag]} lagna / ${SIGNS[I.lnav%12]} navamsa · ${Math.round((b.b-b.a)*1440)} min · score ${b.max}</small></div><span class="rpill r${b.rating}">${REMO[b.rating]} ${RATING[b.rating]}</span></div>
   <ul class="sgood">${whyLines(w,3).map(x=>`<li>${esc(x)}</li>`).join("")}</ul><button type="button" class="btn ghost mlpdf" data-m="${mi}" data-b="${bi}">📄 PDF for Jyotish</button></div>`;}).join(""):`<p class="hint">${kind==="m"?"No good marriage window (often Kharmas, Chaturmas, Adhik masa, Guru/Shukra asta or Chandrashtama for one partner).":"No good night window this month."}</p>`}</div>`;}).join("");}
 function wireScan(box,all,A,B){box.querySelectorAll(".mlpdf").forEach(x=>{if(x.dataset.w)return;x.dataset.w=1;x.addEventListener("click",()=>{const m=all[+x.dataset.m],b=m.good[+x.dataset.b],w=b.wins.reduce((p,q)=>q.score>p.score?q:p);
   MS={res:m.res,P:m.P,act:m.act,opt:m.opt,Y:m.Y,M:m.M,dayFilter:null,blocks:m.blocks};const C=B.C;
@@ -3390,7 +3392,7 @@ function jScan(P,from,to,hrs,persons){const off=jd=>P.tz+(dstOn(P.rule,jd)?1:0);
   const c=CITIES[+q("#jCity").value],P={lat:c[1],lon:c[2],tz:c[3],rule:c[4],name:c[0]};const h0=q("#jH0").value.split(":").map(Number),h1=q("#jH1").value.split(":").map(Number);
   const hrs=q("#jHrsOn").checked?[h0[0]+h0[1]/60,h1[0]+h1[1]/60]:null;q("#jSt").textContent="Scoring every lagna-navamsa slot in the range…";
   setTimeout(()=>{const t0=performance.now();JS=jScan(P,fr,to,hrs,out);JDAY=null;q("#jSt").textContent=`${JS.segs.length} segments scored in ${Math.round(performance.now()-t0)} ms for ${out.length} family member(s) at ${P.name}.`;render();},30);});
- const jT=jd=>fmtTime(jd,JS.off(jd)).slice(11,16),jD=jd=>fmtTime(jd,JS.off(jd)).slice(0,10);
+ const jT=jd=>fmtTime(jd,JS.off(jd)).slice(12,17),jD=jd=>fmtTime(jd,JS.off(jd)).slice(0,11);
  function render(){const S=JS,ok=s=>s.allowed;const days=S.days;const hrs=[0,0,0,0,0];S.segs.filter(ok).forEach(s=>hrs[s.rating]+=(s.b-s.a)*24);
   const good=[];S.segs.filter(s=>ok(s)&&s.rating<=1&&(s.b-s.a)>=4/1440).forEach(s=>good.push(s));good.sort((a,b)=>b.score-a.score);
   let h=`<div class="card"><h2>📅 Results · ${esc(S.P.name)}</h2><div class="rleg">${RATING.map((r,i)=>`<span class="rpill r${i}">${REMO[i]} ${r} · ${hrs[i].toFixed(1)} h</span>`).join("")}</div>
@@ -3431,7 +3433,7 @@ var TIER_DEF_W={"Tithi":5,"Nakshatra":2,"Chandra bala":2,"Moon from lagna":2,"Pa
 (function(){const _su=slUpdate;slUpdate=function(){_su();if(!CH||!SLC)return;const r=jEval(SLC.jd,{lat:CH.inp.lat,lon:CH.inp.lon},[]);let el=document.getElementById("kSlJ");
  if(!el){el=document.createElement("div");el.id="kSlJ";el.className="kslj";document.getElementById("kSlR").insertAdjacentElement("afterend",el);}
  el.innerHTML=`<button type="button" class="linkb" id="kSlJb">🧮 Birth-time quality (janma rules): <span class="rpill r${r.rating}">${REMO[r.rating]} ${RATING[r.rating]} · ${r.score}/${r.maxS}</span> T ${r.pts.T} · N ${r.pts.N} · M ${r.pts.M} · L ${r.pts.L} · O ${r.pts.O}${r.crit.length?" · ⛔ "+r.crit.length+" dosha":""}</button>`;
- document.getElementById("kSlJb").addEventListener("click",e=>{showPop("<h3>Birth-time quality</h3>"+jBreak(jEval(SLC.jd,{lat:CH.inp.lat,lon:CH.inp.lon},[]),fmtTime(SLC.jd,SLC.off).slice(11,16),[]),e.clientX,e.clientY);});};})();
+ document.getElementById("kSlJb").addEventListener("click",e=>{showPop("<h3>Birth-time quality</h3>"+jBreak(jEval(SLC.jd,{lat:CH.inp.lat,lon:CH.inp.lon},[]),fmtTime(SLC.jd,SLC.off).slice(12,17),[]),e.clientX,e.clientY);});};})();
 [["janma muhurta|birth muhurta|child birth|caesarean","Janma muhurta","Choosing a birth time (for planned deliveries) by the classical janma-dosha rules. Priority: Tithi, then Nakshatra, then Moon, then lagna lord, then others."],
  ["ekanakshatra|eka nakshatra","Ekanakshatra janma","A child born in the same nakshatra as the father, mother or a sibling. BPHS prescribes a shanti; this app rejects such times."],
  ["balarishta","Balarishta","Indications of early-life health trouble, chiefly the Moon in the 6th, 8th or 12th with malefics (BPHS)."],
@@ -3825,7 +3827,7 @@ function classify(R){const TH=thresholds();for(const id in R){const t=TH[id];R[i
 function scan(y0,y1,step){return classify(raw(y0,y1,step));}
 /* ---------------- UI helpers ---------------- */
 const MON=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
-const dt=jd=>{const c=CAL(jd+K.off/24);return String(c.d).padStart(2,"0")+" "+MON[c.m-1]+" "+c.y;},ym=jd=>{const c=CAL(jd+K.off/24);return MON[c.m-1]+" "+c.y;};
+const dt=jd=>{const c=CAL(jd+K.off/24);return DMY(c.d,c.m,c.y);},ym=jd=>{const c=CAL(jd+K.off/24);return MON[c.m-1]+" "+c.y;};
 const dtt=jd=>{const c=CAL(jd+K.off/24),h=Math.floor(c.h),m=Math.floor((c.h-h)*60);return dt(jd)+" "+String(h).padStart(2,"0")+":"+String(m).padStart(2,"0");};
 let POP=null;function pop(html,x,y){if(typeof showPop==="function"){showPop(html,x,y);return;}if(!POP){POP=document.createElement("div");POP.className="lv2pop";document.body.appendChild(POP);document.addEventListener("click",e=>{if(POP&&!POP.contains(e.target)&&!e.target.closest(".lvr"))POP.hidden=true;});}
  POP.innerHTML='<button type="button" class="lv2x">✕</button>'+html;POP.hidden=false;POP.querySelector(".lv2x").onclick=()=>POP.hidden=true;}
@@ -4351,7 +4353,7 @@ function zrange(){const k=M.k,z=ZOOM[ZS.z];if(z[1]==null){return [k.jd,k.jd+100*
  if(ZS.start==null){const now=Date.now()/864e5+2440587.5;const off=(k.off||5.5)/24;ZS.start=z[1]<=1?Math.floor(now+off-0.5)+0.5-off:z[1]<=31?Math.floor(now+off-0.5)+0.5-off:now-z[1]*0.15;}
  return [ZS.start,ZS.start+z[1],z[2]];}
 function zcompute(){const [a,b,st]=zrange(),pts=[],ids=AREAS.map(x=>x.id);for(let t=a;t<=b+1e-9;t+=st)pts.push(sample(t,ids));ZS.data={a,b,st,pts};}
-const fD=jd=>{const off=(M.k.off||5.5)/24,c=jdToCal(jd+off),mi=Math.round(c.h*60);return String(c.d).padStart(2,"0")+"-"+String(c.m).padStart(2,"0")+"-"+c.y+(ZOOM[ZS.z][2]<1?" "+String(Math.floor(mi/60)%24).padStart(2,"0")+":"+String(mi%60).padStart(2,"0"):"");};
+const fD=jd=>{const off=(M.k.off||5.5)/24,c=jdToCal(jd+off),mi=Math.round(c.h*60);return DMY(c.d,c.m,c.y)+(ZOOM[ZS.z][2]<1?" "+String(Math.floor(mi/60)%24).padStart(2,"0")+":"+String(mi%60).padStart(2,"0"):"");};
 function zdraw(){const cv=q("#v8cv");if(!cv||!ZS.data)return;const D=ZS.data,A=ZS.area,dpr=window.devicePixelRatio||1,w=cv.clientWidth||600,h=280;cv.width=w*dpr;cv.height=h*dpr;const g=cv.getContext("2d");g.scale(dpr,dpr);
  const dark=matchMedia("(prefers-color-scheme: dark)").matches&&document.documentElement.dataset.theme!=="light"||document.documentElement.dataset.theme==="dark";
  g.fillStyle=dark?"#161327":"#fffdf8";g.fillRect(0,0,w,h);const pl=34,pr=6,pt=10,pb=26,W2=w-pl-pr,H2=h-pt-pb,y0=pt+H2/2,sc=H2/2/70,n=D.pts.length,bw=W2/n;
@@ -4360,7 +4362,7 @@ function zdraw(){const cv=q("#v8cv");if(!cv||!ZS.data)return;const D=ZS.data,A=Z
  D.pts.forEach((p,i)=>{const o=p.out[A],x=pl+i*bw;const grp={};Object.keys(o.w).forEach(c=>{const G=GRP[c];grp[G]=(grp[G]||0)+o.w[c];});
   let up=0,dn=0;Object.keys(GCOL).forEach(G=>{const v=grp[G]||0;g.fillStyle=GCOL[G];if(v>=0){g.fillRect(x,y0-(up+v)*sc,Math.max(bw-0.3,0.6),v*sc);up+=v;}else{g.fillRect(x,y0-dn*sc,Math.max(bw-0.3,0.6),-v*sc);dn+=v;}});});
  g.strokeStyle=dark?"#fff":"#111";g.lineWidth=1.6;g.beginPath();D.pts.forEach((p,i)=>{const x=pl+(i+0.5)*bw,y=y0-clamp(p.out[A].tot,-70,70)*sc;i?g.lineTo(x,y):g.moveTo(x,y);});g.stroke();
- g.fillStyle=dark?"#bbb":"#555";const tk=Math.max(1,Math.floor(n/6));for(let i=0;i<n;i+=tk){const x=pl+i*bw;g.fillText(fD(D.pts[i].jd).replace(/-\d{4}/,ZOOM[ZS.z][1]&&ZOOM[ZS.z][1]<400?"":"$&").slice(0,ZOOM[ZS.z][2]<1?16:10),x,h-8);}
+ g.fillStyle=dark?"#bbb":"#555";const tk=Math.max(1,Math.floor(n/6));for(let i=0;i<n;i+=tk){const x=pl+i*bw;g.fillText(fD(D.pts[i].jd).replace(/[-\u2011]\d{4}/,ZOOM[ZS.z][1]&&ZOOM[ZS.z][1]<400?"":"$&").slice(0,ZOOM[ZS.z][2]<1?17:11),x,h-8);}
  const now=Date.now()/864e5+2440587.5;if(now>D.a&&now<D.b){const x=pl+(now-D.a)/(D.b-D.a+D.st)*W2;g.strokeStyle="#e53935";g.setLineDash([4,3]);g.beginPath();g.moveTo(x,pt);g.lineTo(x,h-pb);g.stroke();g.setLineDash([]);}
  if(ZS.sel!=null){const x=pl+(ZS.sel+0.5)*bw;g.strokeStyle="#ff9800";g.lineWidth=2;g.beginPath();g.moveTo(x,pt);g.lineTo(x,h-pb);g.stroke();}}
 function zdetail(i){const D=ZS.data,p=D.pts[i],o=p.out[ZS.area],lab=o.tot>=30?["vg","Excellent"]:o.tot>=12?["g","Good"]:o.tot>-12?["n","Mixed"]:o.tot>-30?["b","Difficult"]:["vb","Very difficult"];
@@ -4497,7 +4499,7 @@ window.V8P={parse};
 (function(){
 "use strict";
 function capture(t,box){const orig=window.shareLink;let cap=null;window.shareLink=(o,title)=>{cap={o,title};};try{shareMuhurta(t,box);}catch(e){}finally{window.shareLink=orig;}return cap;}
-function waText(t){try{const r=evalAt(t,MS.res.ctx,MS.act,MS.opt),I=r.info,off=MS.res.ctx.off(t);return "🪔 Muhurta – "+MS.act.name.split(" – ")[0]+"\n📅 "+fmtTime(t,off).slice(0,16)+"\n⭐ "+RATING[r.rating]+" ("+r.score+" pts)\nTithi "+I.tName+" · "+NAK[I.moonI].n+" "+I.moonP+" · "+SIGNS[I.lag]+" lagna";}catch(e){return "Muhurta";}}
+function waText(t){try{const r=evalAt(t,MS.res.ctx,MS.act,MS.opt),I=r.info,off=MS.res.ctx.off(t);return "🪔 Muhurta – "+MS.act.name.split(" – ")[0]+"\n📅 "+fmtTime(t,off).slice(0,17)+"\n⭐ "+RATING[r.rating]+" ("+r.score+" pts)\nTithi "+I.tName+" · "+NAK[I.moonI].n+" "+I.moonP+" · "+SIGNS[I.lag]+" lagna";}catch(e){return "Muhurta";}}
 window.muhurtaWA=function(t,box){if(!t||typeof MS==="undefined"||!MS)return;const c=capture(t,box||{id:"x"}),url=c?shareURL(c.o):"";window.open("https://wa.me/?text="+encodeURIComponent(waText(t)+(url?"\n🔗 "+url:"")),"_blank","noopener");};
 const WA='<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" style="vertical-align:-2px;margin-right:4px"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.2 14.1c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.3-.7-2.8-1.1-4.6-4-4.7-4.2-.1-.2-1.1-1.5-1.1-2.9s.7-2.1 1-2.4c.3-.3.6-.3.8-.3h.6c.2 0 .4 0 .6.5l.8 2c.1.2.1.4 0 .5l-.4.6-.4.4c-.1.1-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1 2.1 1.3 2.4 1.5.3.1.5.1.6-.1l.8-1c.2-.3.4-.2.6-.1l1.9.9c.3.1.5.2.5.3.1.2.1.7-.1 1.1z"/></svg>';
 window.V8WA=WA;
@@ -5674,5 +5676,259 @@ window.KPLACE={addCity,tzInfo,nearest,detect};
 })();
 
 </script>
+<script>
+/* ================= v16: simpler layout, gochara overlay, shodashvarga, merged life page ================= */
+(function(){
+const q=s=>document.querySelector(s),qa=s=>[...document.querySelectorAll(s)];
+const css=document.createElement("style");css.textContent=`
+#avc_k{display:none!important}
+.plc[data-k^="T_"] .pl{fill:#0b8a55;font-style:italic;font-weight:700}.plc[data-k^="T_"] .plbg{fill:rgba(11,138,85,.10)}
+.gobar{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin:6px 0 8px}.gobar label{display:flex!important;flex-direction:row!important;align-items:center;gap:6px;font-size:14px}.gobar input[type=date]{width:auto}
+.charts.c3{grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))}
+.shgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:12px}.shgrid h4{margin:0 0 4px;font-size:13px}
+.shtab td,.shtab th{text-align:center;white-space:nowrap;padding:4px 6px}.shtab td:first-child,.shtab th:first-child{text-align:left}
+.lsec>summary{font-size:17px;font-weight:800;cursor:pointer;padding:10px 4px;list-style:none}.lsec>summary::before{content:"▸ ";}.lsec[open]>summary::before{content:"▾ ";}
+.lsec{border-top:1px solid var(--line)}
+.adl>div span:last-child,.pdl>div span:last-child,.md>summary>span,.adp>summary>span:last-child{white-space:nowrap}
+.pdl{grid-template-columns:repeat(auto-fill,minmax(230px,1fr))!important}
+`;document.head.appendChild(css);
+
+/* ---------- gochara ---------- */
+const GO={lag:false,moon:false,date:null};
+function goJD(){const v=GO.date||new Date().toISOString().slice(0,10);const [y,m,d]=v.split("-").map(Number);return julianDay(y,m,d,12)-(CH?CH.off:0)/24;}
+const TP=["Sun","Moon","Mars","Mercury","Jupiter","Venus","Saturn","Rahu","Ketu"];
+let GOS=null;
+function goPos(){const S=sidereal(goJD(),CH.inp.lat,CH.inp.lon,(q("#node")||{}).value||"mean");GOS=S;return TP.map(p=>({k:"T_"+p,sign:Math.floor(S[p]/30),t:"↻"+PL_AB[p]+" "+Math.floor(S[p]%30)+"°"}));}
+function natItems(G){return CKEYS.map(k=>({k,sign:G[k].sign,t:PL_AB[k]+" "+Math.floor(G[k].deg)+"°|"+marks(G[k],k)}));}
+function chartBox(){return q("#chartD1")&&q("#chartD1").closest(".charts");}
+function drawGo(){if(!CH||!chartBox())return;const st=(q("#cstyle")||{}).value||"north",f=st==="north"?northSVG:southSVG,G=CH.G;
+ const tr=(GO.lag||GO.moon)?goPos():[];
+ if(GO.lag){const cid=regChart(CH,null,"Birth chart · D1 + gochara");q("#chartD1").innerHTML=f(G.Lagna.sign,natItems(G).concat(tr),cid,"Rashi D1 + gochara");}
+ let mb=q("#chartMoonW");
+ if(GO.moon){if(!mb){mb=document.createElement("div");mb.id="chartMoonW";mb.innerHTML='<h4>Chandra kundli (Moon = 1) + gochara</h4><div id="chartMoon"></div>';chartBox().appendChild(mb);}
+  const cid=regChart(CH,null,"Chandra kundli");q("#chartMoon").innerHTML=f(G.Moon.sign,natItems(G).concat(tr),cid,"Chandra kundli");}
+ else if(mb)mb.remove();
+ chartBox().classList.toggle("c3",!!GO.moon);
+ const n=q("#goNote");if(n)n.innerHTML=(GO.lag||GO.moon)?'<span style="color:#0b8a55;font-weight:700">↻ green italic</span> = gochara (transit) on '+fmtDate(goJD(),CH.off)+' · tap one for houses from lagna and Moon':"";}
+function goBar(){const cb=chartBox();if(!cb||q("#goBar"))return;const d=document.createElement("div");d.id="goBar";d.className="gobar";
+ d.innerHTML='<b>Gochara overlay</b><label><input type="checkbox" id="goLag"> on Lagna kundli</label><label><input type="checkbox" id="goMoon"> Chandra kundli</label><label>date <input type="date" id="goDate"></label><span class="hint" id="goNote"></span>';
+ cb.parentNode.insertBefore(d,cb);q("#goDate").value=new Date().toISOString().slice(0,10);
+ q("#goLag").addEventListener("change",e=>{GO.lag=e.target.checked;if(!GO.lag&&typeof drawCharts==="function")drawCharts();drawGo();});
+ q("#goMoon").addEventListener("change",e=>{GO.moon=e.target.checked;drawGo();});
+ q("#goDate").addEventListener("change",e=>{GO.date=e.target.value;if(typeof drawCharts==="function")drawCharts();drawGo();});}
+const _dc=window.drawCharts;if(typeof _dc==="function"){window.drawCharts=function(){_dc.apply(this,arguments);try{drawGo();}catch(e){}};}
+const _sp=window.showPlanetPop;window.showPlanetPop=function(cid,k,x,y){if(k&&k.startsWith("T_")&&GOS){const p=k.slice(2),l=GOS[p],sg=Math.floor(l/30);
+  const hl=(sg-CH.lagSign+12)%12+1,hm=(sg-CH.moonSign+12)%12+1;
+  showPop(`<h3>↻ Gochara ${p} (${PL_HI[p]||""})</h3><p>${fmtDate(goJD(),CH.off)}: <b>${SIGNS[sg]}</b> ${Math.floor(l%30)}° · ${NAK[Math.floor(l/(40/3))].n}</p><p>House <b>${hl}</b> from lagna · house <b>${hm}</b> from natal Moon</p>`,x,y);return;}
+ return _sp.apply(this,arguments);};
+
+/* ---------- shodashvarga ---------- */
+const VG={D1:l=>Math.floor(l/30),D2:l=>{const s=Math.floor(l/30),d=l%30;return s%2===0?(d<15?4:3):(d<15?3:4);},D3:l=>{const s=Math.floor(l/30);return (s+4*Math.floor((l%30)/10))%12;},
+ D4:l=>{const s=Math.floor(l/30);return (s+3*Math.floor((l%30)/7.5))%12;},D7:l=>{const s=Math.floor(l/30),p=Math.floor((l%30)/(30/7));return s%2===0?(s+p)%12:(s+6+p)%12;},
+ D9:l=>Math.floor(l/(10/3))%12,D10:l=>{const s=Math.floor(l/30),p=Math.floor((l%30)/3);return s%2===0?(s+p)%12:(s+8+p)%12;},D12:l=>{const s=Math.floor(l/30);return (s+Math.floor((l%30)/2.5))%12;},
+ D16:l=>{const s=Math.floor(l/30),p=Math.floor((l%30)/1.875);return ([0,4,8][s%3]+p)%12;},D20:l=>{const s=Math.floor(l/30),p=Math.floor((l%30)/1.5);return ([0,8,4][s%3]+p)%12;},
+ D24:l=>{const s=Math.floor(l/30),p=Math.floor((l%30)/1.25);return s%2===0?(4+p)%12:(3+p)%12;},D27:l=>Math.floor(l/(30/27))%12,
+ D30:l=>{const s=Math.floor(l/30),d=l%30;if(s%2===0)return d<5?0:d<10?10:d<18?8:d<25?2:6;return d<5?1:d<12?5:d<20?11:d<25?9:7;},
+ D40:l=>{const s=Math.floor(l/30),p=Math.floor((l%30)/0.75);return s%2===0?p%12:(6+p)%12;},D45:l=>{const s=Math.floor(l/30),p=Math.floor((l%30)/(2/3));return ([0,4,8][s%3]+p)%12;},
+ D60:l=>{const s=Math.floor(l/30);return (s+Math.floor((l%30)*2))%12;}};
+const VN={D1:"Rashi – body",D2:"Hora – wealth",D3:"Drekkana – siblings",D4:"Chaturthamsa – home, property",D7:"Saptamsa – children",D9:"Navamsa – spouse, dharma",D10:"Dasamsa – career",D12:"Dwadasamsa – parents",D16:"Shodasamsa – vehicles, comforts",D20:"Vimsamsa – spiritual life",D24:"Siddhamsa – education",D27:"Bhamsa – strength",D30:"Trimsamsa – misfortune, illness",D40:"Khavedamsa – maternal legacy",D45:"Akshavedamsa – paternal legacy, character",D60:"Shashtyamsa – past karma"};
+const lonOf=k=>CH.S[k]!=null?CH.S[k]:CH.G[k].lon;
+function shHTML(all){const st=(q("#cstyle")||{}).value||"north",f=st==="north"?northSVG:southSVG,K=Object.keys(VG),P=CKEYS;
+ const tab=`<div class="scroll"><table class="tbl shtab"><thead><tr><th>Graha</th>${K.map(k=>`<th>${k}</th>`).join("")}</tr></thead><tbody>${P.map(p=>`<tr><td><b>${p}</b></td>${K.map(k=>{const sg=VG[k](lonOf(p));return `<td title="${SIGNS[sg]}">${SIGNS[sg].slice(0,3)}</td>`;}).join("")}</tr>`).join("")}</tbody></table></div>`;
+ if(!all)return tab;
+ return tab+`<div class="shgrid">${K.map(k=>{const items=P.map(p=>({k:p,sign:VG[k](lonOf(p)),t:PL_AB[p]}));const cid=regChart(CH,null,k+" "+VN[k]);return `<div><h4>${k} · ${VN[k]}</h4>${f(VG[k](lonOf("Lagna")),items,cid,k)}</div>`;}).join("")}</div>`;}
+function shCard(){if(!CH||!q("#results"))return;let c=q("#shCard");
+ if(!c){c=document.createElement("div");c.className="card";c.id="shCard";c.innerHTML='<h2>🧩 Shodashvarga – 16 divisional charts</h2><p class="hint">Sign of every graha in all 16 vargas (BPHS). Tick to see all 16 charts.</p><label class="hint" style="display:flex;flex-direction:row;gap:6px;align-items:center"><input type="checkbox" id="shAll"> Show all 16 charts</label><div id="shOut"></div>';
+  const ref=q("#ptab")&&q("#ptab").closest(".card");ref?ref.insertAdjacentElement("afterend",c):q("#results").appendChild(c);q("#shAll").addEventListener("change",shDraw);}
+ shDraw();}
+function shDraw(){if(!CH)return;q("#shOut").innerHTML=shHTML(q("#shAll").checked);}
+
+/* ---------- layout ---------- */
+function layout(){
+ /* remove Muhurta-simple */
+ const ts=q('nav.tabs .tab[data-p="pSimple"]');if(ts)ts.remove();const ps=q("#pSimple");if(ps){ps.classList.remove("on");ps.style.display="none";}
+ /* Kundli Milan right after Birth details */
+ const tm=q('nav.tabs .tab[data-p="pMilan"]'),tb=q('nav.tabs .tab[data-p="pBirth"]');if(tm&&tb)tb.insertAdjacentElement("afterend",tm);
+ /* dasha shown once: the Dasha phal tab; Kundli page tree hidden */
+ const kd=q("#dasha");if(kd){const c=kd.closest(".card");if(c)c.style.display="none";}
+ const k5=q("#lv2DxK");if(k5)k5.style.display="none";
+ /* 5-level dasha moved into Dasha phal (deeper levels only) */
+ const lv=q("#lv2Dx");const dp=q("#pDP");if(lv&&dp&&!q("#dp5")){const card=lv.closest(".card");const d=document.createElement("details");d.className="card";d.id="dp5";d.innerHTML='<summary><b>🔬 Deeper levels – sookshma and prana (5-level tree)</b></summary>';d.appendChild(lv);dp.appendChild(d);if(card)card.remove();}
+ /* one Life & predictions page */
+ const pred=q("#pPred"),l2=q("#pLife2"),d2=q("#pDeep2");
+ if(pred&&l2&&d2&&!q("#lsecLife")){
+  const bp=q('nav.tabs .tab[data-p="pPred"]');if(bp)bp.textContent="🔮 Life & predictions";
+  const sec=(id,title,open)=>{const d=document.createElement("details");d.className="lsec";d.id=id;if(open)d.open=true;d.innerHTML=`<summary>${title}</summary>`;return d;};
+  const sL=sec("lsecLife","📈 Life signal – good and difficult periods",true),sD=sec("lsecDeep","🧠 Deep profile – who you are",false);
+  [l2,d2].forEach(x=>{x.classList.remove("pane","on");x.style.display="";});
+  /* drop intro cards (their text is repeated in the page header) */
+  [l2,d2].forEach(x=>{const h=x.querySelector(":scope > .card");if(h&&/Life timelines|Deep analysis/.test(h.querySelector("h2")?.textContent||"")){h.style.display="none";}});
+  sL.appendChild(l2);sD.appendChild(d2);
+  const out=q("#pzOut")||pred;const tl=q("#pzTL")&&q("#pzTL").closest(".card");
+  tl?tl.insertAdjacentElement("afterend",sL):out.appendChild(sL);sL.insertAdjacentElement("afterend",sD);
+  /* calibration & weights are tools, not results: collapse them */
+  [["#pzW","⚖ Weights – what decides the score"],["#pzCal","🎯 Calibration and training"]].forEach(([id,t])=>{const e=q(id);const c=e&&e.closest(".card");if(!c)return;const d=document.createElement("details");d.className="lsec";d.innerHTML=`<summary>${t}</summary>`;c.parentNode.insertBefore(d,c);d.appendChild(c);});
+  const wh=q("#pzW")&&q("#pzW").closest(".card")&&q("#pzW").closest(".card").querySelector("h2");if(wh)wh.style.display="none";
+  const yg=q("#pzYog")&&q("#pzYog").closest(".card");if(yg)yg.style.display="none";
+  const cal=q("#pzCal")&&q("#pzCal").closest("details");const tr=qa("#pPred .card h2").find(h=>/Train & validate/.test(h.textContent));if(cal&&tr)cal.appendChild(tr.closest(".card"));
+  /* hide the old tabs; feed their renderers when the merged page opens */
+  const b1=q('nav.tabs .tab[data-p="pLife2"]'),b2=q('nav.tabs .tab[data-p="pDeep2"]');[b1,b2].forEach(b=>b&&(b.style.display="none"));
+  if(bp)bp.addEventListener("click",()=>{setTimeout(()=>{try{b1&&b1.click();b2&&b2.click();}catch(e){}if(typeof showTab==="function")showTab("pPred");},10);});
+ }
+ goBar();}
+window.addEventListener("load",()=>setTimeout(layout,400));
+const _oc=window.onChartReady;window.onChartReady=function(){try{_oc&&_oc();}catch(e){}setTimeout(()=>{try{goBar();drawGo();shCard();}catch(e){console.error(e);}},50);};
+/* fallback hook: when results become visible */
+new MutationObserver(()=>{const r=q("#results");if(r&&!r.hidden&&CH&&!q("#shCard"))setTimeout(()=>{goBar();shCard();},50);}).observe(document.body,{attributes:true,subtree:true,attributeFilter:["hidden"]});
+})();
+
+</script>
+<style>
+.fam2 .fgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:10px}
+.fam2 .mlp{border:1px solid var(--line);border-radius:10px;padding:8px}
+.fam2 .fmx{border-collapse:collapse;font-size:13px;min-width:100%}.fam2 .fmx th,.fam2 .fmx td{border:1px solid var(--line);padding:5px 6px;text-align:center;white-space:nowrap}
+.fam2 .fmx th[scope=row]{text-align:left}
+.fv{display:inline-block;padding:1px 7px;border-radius:10px;font-weight:700;font-size:12px}
+.fv.g{background:#d9f2df;color:#135c26}.fv.m{background:#fdf1cf;color:#6b4b00}.fv.b{background:#f9d9d9;color:#7a1414}.fv.n{background:#e8e8ee;color:#333}
+@media (prefers-color-scheme:dark){.fv.g{background:#1d4a2a;color:#bdf0c9}.fv.m{background:#4d3d10;color:#f6e1a4}.fv.b{background:#5a1d1d;color:#f6c3c3}.fv.n{background:#333;color:#ddd}}
+.fam2 .frow td,.fam2 .frow th{text-align:left;white-space:normal;vertical-align:top}
+.fam2 details.fdet{border:1px solid var(--line);border-radius:10px;padding:6px 10px;margin:8px 0}
+.fam2 details.fdet summary{cursor:pointer;font-weight:700}
+#dStrip{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+#dStrip .ds{border:1px solid var(--line);border-radius:8px;padding:3px 8px;white-space:nowrap}
+#kInset{position:fixed;right:10px;bottom:10px;z-index:60;background:var(--bg2,#fff);border:1px solid var(--line,#ccc);border-radius:12px;box-shadow:0 6px 22px rgba(0,0,0,.25);width:230px;max-width:48vw;font-size:12px}
+#kInset .kih{display:flex;align-items:center;gap:4px;padding:4px 6px;border-bottom:1px solid var(--line,#ccc)}
+#kInset .kih b{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#kInset button{font:inherit;border:1px solid var(--line,#ccc);background:transparent;color:inherit;border-radius:7px;padding:2px 6px;cursor:pointer;min-height:28px}
+#kInset .kib{padding:4px}#kInset .kib svg{width:100%;height:auto;display:block}
+#kInset .kid{padding:2px 6px 6px;white-space:normal}
+#kInset.min{width:auto}#kInset.min .kib,#kInset.min .kid,#kInset.min .kmx{display:none}
+#kInset[hidden]{display:none}
+@media (max-width:600px){#kInset{width:170px;right:6px;bottom:6px}}
+@media print{#kInset{display:none}}
+</style>
+<script>
+(function(){
+const q=s=>document.querySelector(s),qa=s=>[...document.querySelectorAll(s)];
+const H=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"})[c]);
+/* role → gender, house from native lagna (bhavat-bhavam), karaka */
+const ROLES={
+"Father":["M",9,"Sun","9th house (Parashara); Surya is pitri-karaka"],
+"Mother":["F",4,"Moon","4th house; Chandra is matri-karaka"],
+"Elder brother":["M",11,"Jupiter","11th house = elder co-borns"],
+"Elder sister":["F",11,"Jupiter","11th house = elder co-borns"],
+"Younger brother":["M",3,"Mars","3rd house; Mangal is bhratri-karaka"],
+"Younger sister":["F",3,"Mars","3rd house; Mangal is bhratri-karaka"],
+"Spouse":["",7,"Venus","7th house; Shukra (for a man) / Guru (for a woman)"],
+"Son":["M",5,"Jupiter","5th house; Guru is putra-karaka"],
+"Daughter":["F",5,"Jupiter","5th house; Guru is putra-karaka"],
+"Paternal uncle (Chacha/Tau)":["M",11,"Jupiter","3rd from 9th = 11th house"],
+"Paternal aunt (Bua)":["F",11,"Jupiter","3rd from 9th = 11th house"],
+"Maternal uncle (Mama)":["M",6,"Mercury","3rd from 4th = 6th house; Budha is matula-karaka"],
+"Maternal aunt (Mausi)":["F",6,"Mercury","3rd from 4th = 6th house"],
+"Paternal grandfather":["M",5,"Sun","9th from 9th = 5th house"],
+"Paternal grandmother":["F",12,"Moon","4th from 9th = 12th house"],
+"Maternal grandfather":["M",12,"Sun","9th from 4th = 12th house"],
+"Maternal grandmother":["F",7,"Moon","4th from 4th = 7th house"],
+"Other":["",0,"","—"]};
+const TARA_N=["Janma","Sampat","Vipat","Kshema","Pratyari","Sadhaka","Vadha (Naidhana)","Mitra","Parama-mitra"],TARA_P=[0,2,-2,1,-2,2,-3,1,2];
+const RD_P={1:1,2:-1,3:1,4:1,5:2,6:-2,7:1,8:-3,9:2,10:1,11:2,12:-1};
+const RD_T={1:"same rashi",2:"2nd (dwirdwadash)",3:"3rd",4:"4th (kendra)",5:"5th (trikona)",6:"6th (shadashtak)",7:"7th (kendra)",8:"8th (ashtama / shadashtak)",9:"9th (trikona)",10:"10th (kendra)",11:"11th (labha)",12:"12th (dwirdwadash, vyaya)"};
+const dist=(a,b)=>((b-a+12)%12)+1;
+function pair(A,B){/* effect of B on A */const rows=[];let s=0;const add=(f,v,p,why)=>{s+=p;rows.push([f,v,p,why]);};
+ const ai=A.moonI,bi=B.moonI;
+ const rd=dist(A.moonSign,B.moonSign);add("1 Rashi distance (Chandra)","Their Moon is "+RD_T[rd]+" from yours",RD_P[rd],"Bhakoot logic: 6/8 and 2/12 strain; 5/9 and 11 support");
+ const ld=dist(A.lagSign,B.lagSign);add("2 Lagna distance","Their Lagna is "+RD_T[ld]+" from yours",RD_P[ld]/2,"Same rule from Lagna (body, daily life), half weight");
+ const tr=((bi-ai+27)%27)%9;if(ai!==bi)add("3 Tara bala","Their star "+NAK[bi].n+" is "+TARA_N[tr]+" tara from your "+NAK[ai].n,TARA_P[tr],"Navatara counted from your janma nakshatra (Muhurta Chintamani)");
+ if(ai===bi)add("4 Ekanakshatra","Same janma nakshatra ("+NAK[ai].n+")",-2,"Same birth star in one family calls for nakshatra shanti (Muhurta Chintamani, janma prakarana)");
+ const ved=VEDHA.some(v=>v.includes(ai)&&v.includes(bi)&&ai!==bi);if(ved)add("5 Nakshatra vedha",NAK[ai].n+" ↔ "+NAK[bi].n,-2,"Vedha pairs obstruct each other");
+ if(YONI_ENEMY[NAK[ai].yoni]===NAK[bi].yoni)add("6 Yoni vaira",NAK[ai].yoni+" vs "+NAK[bi].yoni,-1,"Enemy yonis – instinctive friction");
+ const ga=NAK[ai].gana,gb=NAK[bi].gana;{const p=ga===gb?1:(/Rakshasa/.test(ga+gb)?-1:0);add("7 Gana",ga+" / "+gb,p,"Same gana harmonises; Rakshasa with others jars");}
+ const la=SIGN_LORD[A.moonSign],lb=SIGN_LORD[B.moonSign];{const r=la===lb?"F":((FRIEND[lb]||{})[la]||"N");add("8 Graha maitri (rashi lords)",lb+" towards "+la+": "+({F:"friend",N:"neutral",E:"enemy"})[r],r==="F"?1:r==="E"?-1:0,"Naisargika friendship of their Moon-sign lord towards yours");}
+ const g=k=>B.G[k].sign,fm=k=>dist(A.moonSign,g(k)),fl=k=>dist(A.lagSign,g(k));
+ {let p=0,t=[];if([1,5,9].includes(fm("Jupiter"))){p+=2;t.push("their Jupiter is "+RD_T[fm("Jupiter")]+" from your Moon");}if(fl("Jupiter")===1){p+=1;t.push("their Jupiter on your Lagna");}if(fm("Venus")===1||fl("Venus")===1){p+=1;t.push("their Venus on your Moon/Lagna");}
+  add("9 Benefic overlay",t.join("; ")||"no Jupiter/Venus support on your Moon or Lagna",p,"Their Guru/Shukra falling on your Chandra/Lagna trines protects");}
+ {let p=0,t=[];const sm=fm("Saturn");if([12,1,2].includes(sm)){p-=2;t.push("their Saturn "+RD_T[sm]+" from your Moon (sade-sati-like)");}else if(sm===8){p-=1;t.push("their Saturn 8th from your Moon");}
+  if([1,7,8].includes(fl("Mars"))){p-=1;t.push("their Mars in your "+fl("Mars")+(fl("Mars")===1?"st":"th")+" from Lagna");}
+  if(fm("Rahu")===1||fl("Rahu")===1||fm("Ketu")===1||fl("Ketu")===1){p-=1;t.push("their Rahu/Ketu on your Moon or Lagna");}
+  add("10 Malefic overlay",t.join("; ")||"no Saturn/Mars/Rahu pressure on your Moon or Lagna",p,"Their Shani/Mangal/Rahu on your sensitive points press on you");}
+ {const a=dist(A.lagSign,B.lagSign),m=dist(A.lagSign,B.moonSign),bad=[6,8,12];let p=0,t=[];if(bad.includes(a)){p-=1;t.push("their Lagna in your "+a+"th");}if(bad.includes(m)){p-=1;t.push("their Moon in your "+m+"th");}
+  const good=[1,4,5,7,9,10];if(!t.length&&(good.includes(a)||good.includes(m))){p+=1;t.push("they fall in your kendra/trikona");}
+  add("11 Trika (6-8-12) placement",t.join("; ")||"neutral houses",p,"Their Lagna/Moon in your dusthana: costs, disputes or worry through them");}
+ return {s:Math.round(s*2)/2,rows};}
+function verdict(s){return s>=4?["g","Auspicious"]:s>=1?["g","Favourable"]:s>=-2?["m","Mixed"]:["b","Challenging"];}
+function houseOf(C,k){return dist(C.lagSign,C.G[k].sign);}
+function nativeHouse(C,role){const r=ROLES[role];if(!r||!r[1])return "";const h=r[1],sg=(C.lagSign+h-1)%12,lord=SIGN_LORD[sg],occ=CKEYS.filter(k=>k!=="Lagna"&&C.G[k].sign===sg);
+ const kar=role==="Spouse"?(q("#famG").value==="F"?"Jupiter":"Venus"):r[2];const lh=houseOf(C,lord),kh=kar?houseOf(C,kar):0;
+ const bad=[6,8,12];return `<b>${h}${h===1?"st":h===2?"nd":h===3?"rd":"th"} house</b> (${SIGNS[sg]}) – ${H(r[3])}. Lord ${lord} in house ${lh} · ${H(C.G[lord].dig||"")}${bad.includes(lh)?" ⚠ dusthana":""}. ${occ.length?"Occupants: "+occ.join(", ")+". ":""}${kar?"Karaka "+kar+" in house "+kh+" · "+H(C.G[kar].dig||"")+(bad.includes(kh)?" ⚠":"")+".":""}`;}
+const nav=q("#pDosha");if(!nav)return;
+const card=document.createElement("div");card.className="card fam2";card.id="famCard";
+card.innerHTML=`<h2>👪 Family kundlis – who is auspicious for whom</h2>
+<p class="hint">Add siblings, parents, uncles, spouse or children. Each pair is read in both directions with 11 classical signals: rashi distance (6/8, 2/12), lagna distance, tara bala, ekanakshatra, vedha, yoni vaira, gana, graha maitri, benefic overlay, malefic overlay (Saturn/Mars/Rahu) and trika (6-8-12) placement. Your own chart's house and karaka for each relation are also shown.</p>
+<div class="form"><label>Native's gender<select id="famG"><option value="M">Male</option><option value="F">Female</option></select></label></div>
+<div id="famPeople" class="fgrid"></div>
+<div class="row" style="margin-top:8px"><button type="button" class="btn ghost" id="famAdd">➕ Add family member</button><button type="button" class="btn" id="famGo">🔍 Analyse family</button></div>
+<p class="err" id="famMsg" aria-live="polite"></p><div id="famOut" aria-live="polite"></div>
+<p class="note">Basis: BPHS (bhavat-bhavam houses and karakas), Muhurta Chintamani (navatara, ekanakshatra shanti), Ashtakoota rules (bhakoot, gana, yoni, maitri, vedha). These are traditional indicators of ease or friction, not verdicts on a person.</p>`;
+nav.appendChild(card);
+let N=0;
+function addP(p){p=p||{};const box=document.createElement("div");box.className="mlp fp";box.id="fp"+(++N);const role=p.role||"Father";
+ box.innerHTML=`<div class="row" style="justify-content:space-between;gap:6px"><select class="frole" aria-label="Relation">${Object.keys(ROLES).map(r=>`<option${r===role?" selected":""}>${r}</option>`).join("")}</select>
+ <select class="fgen" aria-label="Gender"><option value="M">Male</option><option value="F">Female</option></select><button type="button" class="btn ghost fdel" aria-label="Remove">✕</button></div>
+ <div class="form"><label>Load from<select class="mlsrc">${KSRC_OPTS()}</select></label><label>Name<input class="mln" type="text"></label><label>Date of birth<input class="mld" type="date"></label><label>Time of birth<input class="mlt" type="time" step="1"></label>
+ <label>Place<select class="mlc">${cityOptions()}</select></label><label>Latitude<input class="mlla" type="number" step="0.0001"></label><label>Longitude<input class="mllo" type="number" step="0.0001"></label><label>UTC offset<input class="mltz" type="number" step="0.25"></label></div><p class="hint mlinfo"></p>`;
+ q("#famPeople").appendChild(box);const rs=box.querySelector(".frole"),gs=box.querySelector(".fgen"),c=box.querySelector(".mlc");
+ gs.value=p.gender||ROLES[role][0]||"M";rs.addEventListener("change",()=>{const g=ROLES[rs.value][0];if(g)gs.value=g;save();});gs.addEventListener("change",save);
+ c.addEventListener("change",()=>{const i=c.value;if(i==="")return;const x=CITIES[+i];box.querySelector(".mlla").value=x[1];box.querySelector(".mllo").value=x[2];box.querySelector(".mltz").value=x[3];box.dataset.tzr="auto";});
+ box.querySelector(".mlsrc").addEventListener("change",e=>{const v=e.target.value;if(!v)return;if(v==="cur"&&CH){KFILL(box,KCUR());return;}const [t,i]=v.split(":"),kk=t==="m"?KL[+i]:FAM[+i];if(kk)KFILL(box,kk);});
+ box.querySelector(".fdel").addEventListener("click",()=>{box.remove();save();});
+ if(p.date)KFILL(box,p);else if(typeof GWALIOR!=="undefined"&&GWALIOR>=0){c.value=String(GWALIOR);c.dispatchEvent(new Event("change"));}}
+function save(){try{localStorage.setItem("nk_family",JSON.stringify({g:q("#famG").value,L:qa("#famPeople .fp").map(b=>({role:b.querySelector(".frole").value,gender:b.querySelector(".fgen").value,name:b.querySelector(".mln").value,date:b.querySelector(".mld").value,time:b.querySelector(".mlt").value,lat:b.querySelector(".mlla").value,lon:b.querySelector(".mllo").value,tz:b.querySelector(".mltz").value,tzr:b.dataset.tzr||"auto"}))}));}catch(e){}}
+let sv=null;try{sv=JSON.parse(localStorage.getItem("nk_family")||"null");}catch(e){}
+if(sv){q("#famG").value=sv.g||"M";(sv.L||[]).forEach(addP);}if(!qa("#famPeople .fp").length){addP({role:"Father"});addP({role:"Mother"});}
+q("#famAdd").addEventListener("click",()=>addP({role:"Younger brother"}));q("#famG").addEventListener("change",save);
+function analyse(){const msg=q("#famMsg"),out=q("#famOut");msg.textContent="";if(!CH){msg.textContent="Generate the native's kundli first.";return;}
+ const P=[{name:(CH.inp.name||"Native")+" (self)",role:"Self",C:CH}];const errs=[];
+ qa("#famPeople .fp").forEach((b,i)=>{const r=KREAD(b,"Member "+(i+1));if(r.err){errs.push("Member "+(i+1)+": "+r.err);return;}P.push({name:r.name,role:b.querySelector(".frole").value,gender:b.querySelector(".fgen").value,C:r.C});});
+ save();if(errs.length)msg.textContent=errs.join(" ");if(P.length<2){out.innerHTML="";return;}
+ const M=P.map(a=>P.map(b=>a===b?null:pair(a.C,b.C)));
+ const short=p=>H(p.name.length>16?p.name.slice(0,15)+"…":p.name);
+ let h=`<h3>Effect matrix</h3><p class="hint">Read across a row: how each column person affects the row person. Score = sum of the 11 signals.</p><div class="scroll"><table class="fmx"><tr><th>Effect on ↓ / from →</th>${P.map(p=>`<th>${short(p)}<br><small>${H(p.role)}</small></th>`).join("")}</tr>`;
+ P.forEach((a,i)=>{h+=`<tr><th scope="row">${short(a)}</th>`+P.map((b,j)=>{if(i===j)return "<td>—</td>";const r=M[i][j],v=verdict(r.s);return `<td><span class="fv ${v[0]}">${v[1]}</span><br><small>${r.s>0?"+":""}${r.s}</small></td>`;}).join("")+"</tr>";});
+ h+="</table></div>";
+ /* best supporters for the native */
+ const forMe=P.slice(1).map((b,j)=>({b,r:M[0][j+1],back:M[j+1][0]})).sort((x,y)=>y.r.s-x.r.s);
+ h+=`<h3>For ${H(P[0].name)}</h3><ul>${forMe.map(x=>{const v=verdict(x.r.s),w=verdict(x.back.s);return `<li><b>${H(x.b.name)}</b> (${H(x.b.role)}): <span class="fv ${v[0]}">${v[1]} for you</span> · you are <span class="fv ${w[0]}">${w[1]}</span> for them.</li>`;}).join("")}</ul>`;
+ forMe.forEach(x=>{const nh=nativeHouse(CH,x.b.role);const tbl=r=>`<div class="scroll"><table class="fmx frow"><tr><th>Signal</th><th>Finding</th><th>Pts</th><th>Basis</th></tr>${r.rows.map(z=>`<tr><th scope="row">${H(z[0])}</th><td>${H(z[1])}</td><td><span class="fv ${z[2]>0?"g":z[2]<0?"b":"n"}">${z[2]>0?"+":""}${z[2]}</span></td><td><small>${H(z[3])}</small></td></tr>`).join("")}</table></div>`;
+  h+=`<details class="fdet"><summary>${H(x.b.name)} (${H(x.b.role)}, ${x.b.gender==="F"?"female":"male"}) – ${verdict(x.r.s)[1]} for you (${x.r.s>0?"+":""}${x.r.s}) · you for them ${x.back.s>0?"+":""}${x.back.s}</summary>
+  ${nh?`<p><b>This relation in your chart:</b> ${nh}</p>`:""}<p><small>${SIGNS[x.b.C.lagSign]} lagna · Moon ${NAK[x.b.C.moonI].n} (${SIGNS[x.b.C.moonSign]})</small></p>
+  <h4>How ${H(x.b.name)} affects you</h4>${tbl(x.r)}<h4>How you affect ${H(x.b.name)}</h4>${tbl(x.back)}</details>`;});
+ out.innerHTML=h;}
+q("#famGo").addEventListener("click",analyse);
+/* ---------- quick dasha strip on Kundli + floating Lagna inset ---------- */
+function running(){if(!CH||!CH.dasha)return null;const now=Date.now()/864e5+2440587.5,Y=365.25;const md=(CH.dasha.seq||CH.dasha).find(d=>now>=d.start&&now<d.end);if(!md)return null;const ad=md.ad.find(d=>now>=d.start&&now<d.end);if(!ad)return {md};
+ const seq=DASHA_SEQ,i0=seq.indexOf(ad.pl);let s=ad.start,pd=null;for(let n=0;n<9;n++){const p=seq[(i0+n)%9],l=(ad.end-ad.start)*DASHA_YRS[p]/120;if(now>=s&&now<s+l){pd={pl:p,start:s,end:s+l};break;}s+=l;}return {md,ad,pd};}
+const fd=jd=>fmtDate(jd,CH.off);
+function strip(){const d1=q("#chartD1");if(!d1||!CH)return;let el=q("#dStripCard");if(!el){el=document.createElement("div");el.className="card";el.id="dStripCard";const host=d1.closest(".card")||d1.parentNode;host.parentNode.insertBefore(el,host);}
+ const r=running();if(!r){el.innerHTML="";return;}
+ el.innerHTML=`<div id="dStrip"><b>⏳ Running dasha</b><span class="ds">MD ${r.md.pl}: ${fd(r.md.start)} → ${fd(r.md.end)}</span>${r.ad?`<span class="ds">AD ${r.ad.pl}: ${fd(r.ad.start)} → ${fd(r.ad.end)}</span>`:""}${r.pd?`<span class="ds">PD ${r.pd.pl}: ${fd(r.pd.start)} → ${fd(r.pd.end)}</span>`:""}<button type="button" class="btn ghost" id="dStripGo">Open Dasha phal →</button></div>`;
+ q("#dStripGo").addEventListener("click",()=>showTab("pDP"));}
+const ins=document.createElement("div");ins.id="kInset";ins.hidden=true;ins.setAttribute("role","complementary");ins.setAttribute("aria-label","Lagna kundli inset");
+ins.innerHTML=`<div class="kih"><b>☸ Lagna kundli</b><button type="button" class="kmx" id="kiK" title="Open Kundli page">Open</button><button type="button" id="kiD" title="Dasha phal">⏳</button><button type="button" id="kiM" aria-label="Minimise">–</button></div><div class="kib" id="kiB"></div><div class="kid" id="kiDa"></div>`;
+document.body.appendChild(ins);
+let mini=localStorage.getItem("nk_inset_min")==="1";
+function setMini(v){mini=v;ins.classList.toggle("min",v);q("#kiM").textContent=v?"☸":"–";q("#kiM").setAttribute("aria-label",v?"Expand kundli":"Minimise");try{localStorage.setItem("nk_inset_min",v?"1":"0");}catch(e){}}
+q("#kiM").addEventListener("click",()=>setMini(!mini));q("#kiK").addEventListener("click",()=>showTab("pKundli"));q("#kiD").addEventListener("click",()=>showTab("pDP"));
+q(".kih b").addEventListener("click",()=>showTab("pKundli"));q(".kih b").style.cursor="pointer";
+let drawnFor=null;
+function inset(){const on=q(".pane.on");if(!CH||!on||on.id==="pKundli"||on.id==="pBirth"){ins.hidden=true;return;}
+ ins.hidden=false;setMini(mini);if(drawnFor!==CH){drawnFor=CH;try{const st=(q("#cstyle")||{}).value||"north";q("#kiB").innerHTML=chartPair(CH,st,null,"Inset")[0];}catch(e){q("#kiB").textContent="";}
+  const r=running();q("#kiDa").innerHTML=r?`${r.md.pl}${r.ad?"–"+r.ad.pl:""}${r.pd?"–"+r.pd.pl:""}<br><small>till ${fd((r.pd||r.ad||r.md).end)}</small>`:"";}}
+new MutationObserver(()=>{clearTimeout(inset.t);inset.t=setTimeout(inset,60);}).observe(q("main")||document.body,{attributes:true,subtree:true,attributeFilter:["class"]});
+q("#cstyle")&&q("#cstyle").addEventListener("change",()=>{drawnFor=null;inset();});
+const _oc=window.onChartReady;window.onChartReady=function(){try{_oc&&_oc();}catch(e){console.error(e);}drawnFor=null;setTimeout(()=>{try{strip();inset();qa("#famPeople .mlsrc").forEach(s=>{const v=s.value;s.innerHTML=KSRC_OPTS();s.value=v;});}catch(e){console.error(e);}},80);};
+})();
+</script>
+
 </body>
 </html>
