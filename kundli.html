@@ -5930,5 +5930,49 @@ const _oc=window.onChartReady;window.onChartReady=function(){try{_oc&&_oc();}cat
 })();
 </script>
 
+<script>
+/* Muhurta: work → nakshatra set auto-selected (Muhurta Chintamani, Nakshatra prakarana 2–8) */
+(function(){
+const q=s=>document.querySelector(s);if(!q("#mAct")||typeof ACTS==="undefined")return;
+const CLS_OF=i=>Object.keys(NK).find(k=>NK[k].includes(i));
+const SHORT={dhruva:"Dhruva",chara:"Chara",ugra:"Ugra",mishra:"Mishra",kshipra:"Kshipra",mridu:"Mridu",tikshna:"Tikshna"};
+/* MC v2–8: sanjna, its weekday and the works it serves */
+const WORK={dhruva:["Sthira works: sowing, house, shanti, garden, anything meant to last","Sunday"],
+ chara:["Vehicles, journeys, gardens, movable works","Monday"],
+ kshipra:["Trade, pleasure, learning, ornaments, crafts and arts","Thursday"],
+ mridu:["Music, clothes, play, friendship, ornaments","Friday"],
+ mishra:["Fire rituals (agnihotra), vrishotsarga, common works","Wednesday"],
+ ugra:["Acts against enemies: destruction, fire, deceit, poison, weapons","Tuesday"],
+ tikshna:["Abhichara, separation (bheda), taming animals, harsh acts","Saturday"]};
+const NATS=Object.keys(NK).map(c=>{const a=natureAct(c);a.name="Work type – "+WORK[c][0];a.sanjna=c;return a;});
+const findAct=id=>ACTS.find(a=>a.id===id)||NATS.find(a=>a.id===id);
+/* one form: Work + Nakshatra set; hide the old either/or switch */
+const mm=q('input[name=mMode][value=act]');if(mm){mm.checked=true;const lab=mm.closest("label");const outer=lab&&lab.parentNode&&lab.parentNode.closest("label");if(outer)outer.hidden=true;}
+q("#mActWrap").firstChild.textContent="Work (muhurta for) ";
+const nw=q("#mNatWrap");nw.hidden=false;nw.firstChild.textContent="Nakshatra set ";
+const sel=q("#mNature");
+function buildAct(){const v=q("#mAct").value;
+ q("#mAct").innerHTML=`<optgroup label="Specific acts (MC prakaranas)">${ACTS.map(a=>`<option value="${a.id}">${esc(a.name)}${a.hi?" · "+a.hi:""}</option>`).join("")}</optgroup><optgroup label="General work types (MC Nakshatra prakarana 2–8)">${NATS.map(a=>`<option value="${a.id}">${esc(a.name)}</option>`).join("")}</optgroup>`;
+ q("#mAct").value=findAct(v)?v:"samanya";}
+function buildSet(){const a=findAct(q("#mAct").value)||ACTS[0],v=sel.value;
+ sel.innerHTML=`<option value="auto">Auto – Muhurta Chintamani rule for this work</option>`+Object.keys(NK).map(k=>`<option value="${k}">Override: ${esc(NATURE_KEY[k])} – ${NK[k].map(i=>NAK[i].n).join(", ")}</option>`).join("");
+ sel.value=(v&&v!=="auto"&&NK[v])?v:"auto";}
+const list=(ix)=>ix&&ix.length?ix.map(i=>`${NAK[i].n} <small>(${SHORT[CLS_OF(i)]})</small>`).join(", "):"—";
+function hint(a){let h=q("#mNakHint");if(!h){h=document.createElement("p");h.id="mNakHint";h.className="hint";nw.insertAdjacentElement("afterend",h);h.style.gridColumn="1/-1";}
+ const cls=[...new Set((a.best||[]).map(CLS_OF))];
+ h.innerHTML=`<b>Nakshatra set in use${sel.value==="auto"?" (auto)":" (your override)"}:</b> Best – ${list(a.best)}.${a.ok&&a.ok.length?" Acceptable – "+list(a.ok)+".":""}${a.bad&&a.bad.length?" Avoid – "+list(a.bad)+".":""}<br><small>Classes: ${cls.map(c=>esc(NATURE_KEY[c])+" (MC: "+WORK[c][0].toLowerCase()+"; its day "+WORK[c][1]+")").join(" · ")}.${a.sanjna==="kshipra"||(a.best||[]).includes(12)&&(a.best||[]).includes(7)&&(a.best||[]).includes(0)?" Abhijit (Laghu) is also allowed; it is not a separate star in this calculator.":""}</small>`;}
+window.mAct=mAct=function(){const base=findAct(q("#mAct").value)||ACTS[0],c=sel.value;if(!c||c==="auto"||!NK[c])return base;
+ const harsh=c==="ugra"||c==="tikshna";const best=NK[c];
+ return Object.assign({},base,{best,ok:harsh?(c==="ugra"?NK.tikshna:NK.ugra):(c==="mishra"?[]:NK.mishra).filter(i=>!best.includes(i)),bad:harsh?[...NK.mridu,...NK.dhruva]:HARSH.filter(i=>!best.includes(i)),
+  basis:base.basis+" · Nakshatra set overridden to "+NATURE_KEY[c]+" (MC Nakshatra prakarana)."});};
+window.mModeUI=mModeUI=function(){const a=mAct();q("#mDoorWrap").hidden=!a.door;q("#mDirWrap").hidden=!a.travel;q("#mMktWrap").hidden=!a.invest;
+ q("#mPlaceLbl").textContent=PLACE_LABEL[a.id]||"Place where the act will happen";q("#mBasis").textContent=a.basis;q("#mRules").innerHTML=rulebook(a);stackify(q("#mRules table"));hint(a);};
+buildAct();buildSet();
+q("#mAct").addEventListener("change",()=>{sel.value="auto";mModeUI();});
+sel.addEventListener("change",()=>mModeUI());
+mModeUI();
+})();
+</script>
+
 </body>
 </html>
